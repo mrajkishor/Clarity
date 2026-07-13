@@ -22,7 +22,7 @@ export function TaskManager() {
             Your single source of truth for all tasks
           </p>
         </div>
-        <Button onClick={handleAddCategory} variant="outline" size="sm" className="self-start sm:self-auto h-9 sm:h-8 touch-manipulation">
+        <Button onClick={handleAddCategory} variant="outline" size="sm" className="self-start sm:self-auto h-9 sm:h-8 touch-manipulation" data-testid="add-category-button">
           <Plus className="w-4 h-4 mr-2" />
           Add Category
         </Button>

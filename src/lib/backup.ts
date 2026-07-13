@@ -50,7 +50,7 @@ function normalizeBackupData(data: Record<string, unknown>): Record<string, unkn
   }
 
   // Default activeTab if missing
-  if (!normalized.activeTab || !['goals', 'tasks', 'waves'].includes(normalized.activeTab as string)) {
+  if (!normalized.activeTab || !['goals', 'tasks', 'waves', 'notes', 'analytics'].includes(normalized.activeTab as string)) {
     normalized.activeTab = 'goals';
   }
 

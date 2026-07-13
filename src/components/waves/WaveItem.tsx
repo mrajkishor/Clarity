@@ -62,7 +62,7 @@ export function WaveItem({ wave }: WaveItemProps) {
   const isEditable = status === 'in-progress';
 
   return (
-    <>
+    <div data-testid="wave-item">
       <TreeNode
         level={0}
         isExpanded={wave.isExpanded}
@@ -71,16 +71,18 @@ export function WaveItem({ wave }: WaveItemProps) {
         header={
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 flex-wrap">
             <h3 className="text-base sm:text-lg font-serif font-medium">
-              <EditableText
-                value={wave.name}
-                onChange={(name) =>
-                  dispatch({
-                    type: 'UPDATE_WAVE',
-                    payload: { id: wave.id, updates: { name } },
-                  })
-                }
-                placeholder="Wave name..."
-              />
+              <span data-testid="wave-name">
+                <EditableText
+                  value={wave.name}
+                  onChange={(name) =>
+                    dispatch({
+                      type: 'UPDATE_WAVE',
+                      payload: { id: wave.id, updates: { name } },
+                    })
+                  }
+                  placeholder="Wave name..."
+                />
+              </span>
             </h3>
             <div className="flex items-center gap-2 flex-wrap">
               <Badge variant="outline" className={cn('text-[10px] sm:text-xs', statusColors[status])}>
@@ -108,6 +110,7 @@ export function WaveItem({ wave }: WaveItemProps) {
             size="icon"
             className="h-8 w-8 sm:h-7 sm:w-7 text-muted-foreground hover:text-destructive touch-manipulation"
             onClick={() => setShowDeleteConfirm(true)}
+            aria-label="Delete wave"
           >
             <Trash2 className="w-4 h-4" />
           </Button>
@@ -124,6 +127,7 @@ export function WaveItem({ wave }: WaveItemProps) {
                 value={wave.startDate}
                 onChange={(e) => handleUpdateDates('startDate', e.target.value)}
                 className="h-8 flex-1 sm:flex-none sm:w-auto text-sm"
+                data-testid="wave-start-date"
               />
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto pl-6 sm:pl-0">
@@ -133,6 +137,7 @@ export function WaveItem({ wave }: WaveItemProps) {
                 value={wave.endDate}
                 onChange={(e) => handleUpdateDates('endDate', e.target.value)}
                 className="h-8 flex-1 sm:flex-none sm:w-auto text-sm"
+                data-testid="wave-end-date"
               />
             </div>
           </div>
@@ -238,6 +243,6 @@ export function WaveItem({ wave }: WaveItemProps) {
         title="Delete Wave"
         description="Are you sure? This action cannot be undone."
       />
-    </>
+    </div>
   );
 }

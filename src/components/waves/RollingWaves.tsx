@@ -58,7 +58,7 @@ export function RollingWaves() {
             Time-boxed execution cycles for focused work
           </p>
         </div>
-        <Button onClick={handleAddWave} variant="outline" size="sm" className="self-start sm:self-auto h-9 sm:h-8 touch-manipulation">
+        <Button onClick={handleAddWave} variant="outline" size="sm" className="self-start sm:self-auto h-9 sm:h-8 touch-manipulation" data-testid="add-wave-button">
           <Plus className="w-4 h-4 mr-2" />
           New Wave
         </Button>

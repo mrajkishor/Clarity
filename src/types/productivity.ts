@@ -64,6 +64,8 @@ export interface SubCategory {
   importance: TaskImportance;
   // Highlighting (visual emphasis, not color override)
   isHighlighted: boolean;
+  // Set when status transitions to 'done', cleared if reopened. Powers burndown charts.
+  completedAt?: string; // ISO timestamp
 }
 
 export interface Category {
@@ -89,6 +91,7 @@ export interface SubCategorySnapshot {
   completion: number;
   importance: TaskImportance;
   isHighlighted: boolean;
+  completedAt?: string; // ISO timestamp
   // Parent category info at time of snapshot
   categoryId: string;
   categoryName: string;

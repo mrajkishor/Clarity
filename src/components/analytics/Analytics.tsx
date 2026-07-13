@@ -2,6 +2,9 @@ import { WaveInsights } from './WaveInsights';
 import { FocusDistribution } from './FocusDistribution';
 import { ExecutionRhythm } from './ExecutionRhythm';
 import { ReflectionNotes } from './ReflectionNotes';
+import { BurndownChart } from './BurndownChart';
+import { VelocityChart } from './VelocityChart';
+import { StatusDistributionChart } from './StatusDistributionChart';
 
 export function Analytics() {
   return (
@@ -15,6 +18,39 @@ export function Analytics() {
           Understand your patterns. Reflect, don't obsess.
         </p>
       </div>
+
+      {/* Burndown */}
+      <section className="space-y-3 sm:space-y-4">
+        <h3 className="text-base sm:text-lg font-medium border-b border-border pb-2">
+          Burndown
+        </h3>
+        <p className="text-xs sm:text-sm text-muted-foreground">
+          Remaining tasks vs. an ideal pace, for the wave you pick.
+        </p>
+        <BurndownChart />
+      </section>
+
+      {/* Velocity */}
+      <section className="space-y-3 sm:space-y-4">
+        <h3 className="text-base sm:text-lg font-medium border-b border-border pb-2">
+          Velocity
+        </h3>
+        <p className="text-xs sm:text-sm text-muted-foreground">
+          Tasks completed per wave, in order.
+        </p>
+        <VelocityChart />
+      </section>
+
+      {/* Status Distribution */}
+      <section className="space-y-3 sm:space-y-4">
+        <h3 className="text-base sm:text-lg font-medium border-b border-border pb-2">
+          Status Distribution
+        </h3>
+        <p className="text-xs sm:text-sm text-muted-foreground">
+          Every task right now, grouped by status.
+        </p>
+        <StatusDistributionChart />
+      </section>
 
       {/* Wave Insights */}
       <section className="space-y-3 sm:space-y-4">

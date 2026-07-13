@@ -14,7 +14,7 @@ export function TabNavigation() {
   const { state, dispatch } = useProductivity();
 
   return (
-    <nav className="flex items-center gap-6">
+    <nav className="flex items-center gap-6" data-testid="desktop-tab-nav">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = state.activeTab === tab.id;

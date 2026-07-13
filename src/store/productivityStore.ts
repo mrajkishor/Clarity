@@ -288,9 +288,16 @@ export const useProductivityStore = create<ProductivityStore>()(
           cat.id === categoryId
             ? {
                 ...cat,
-                subCategories: cat.subCategories.map((sub) =>
-                  sub.id === subCategoryId ? { ...sub, ...updates } : sub
-                ),
+                subCategories: cat.subCategories.map((sub) => {
+                  if (sub.id !== subCategoryId) return sub;
+                  const next = { ...sub, ...updates };
+                  if (updates.status === 'done' && sub.status !== 'done') {
+                    next.completedAt = new Date().toISOString();
+                  } else if (updates.status && updates.status !== 'done') {
+                    next.completedAt = undefined;
+                  }
+                  return next;
+                }),
               }
             : cat
         ),
@@ -397,7 +404,7 @@ export const useProductivityStore = create<ProductivityStore>()(
         if (!wave) return;
         
         const status = computeWaveStatus(wave);
-        
+
         if (status !== 'in-progress') {
           // Can't add references to non-in-progress waves
           return;
@@ -454,6 +461,7 @@ export const useProductivityStore = create<ProductivityStore>()(
                   completion: subCat.completion,
                   importance: subCat.importance,
                   isHighlighted: subCat.isHighlighted,
+                  completedAt: subCat.completedAt,
                   categoryId: category.id,
                   categoryName: category.name,
                   categoryColor: category.color,
@@ -517,6 +525,7 @@ export const useProductivityStore = create<ProductivityStore>()(
                 completion: subCat.completion,
                 importance: subCat.importance,
                 isHighlighted: subCat.isHighlighted,
+                completedAt: subCat.completedAt,
                 categoryId: category.id,
                 categoryName: category.name,
                 categoryColor: category.color,

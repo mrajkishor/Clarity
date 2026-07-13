@@ -40,7 +40,7 @@ export function CategoryItem({ category }: CategoryItemProps) {
   };
 
   return (
-    <>
+    <div data-testid="category-item">
       <TreeNode
         level={0}
         isExpanded={category.isExpanded}
@@ -93,6 +93,7 @@ export function CategoryItem({ category }: CategoryItemProps) {
               size="icon"
               className="h-8 w-8 sm:h-7 sm:w-7 touch-manipulation"
               onClick={handleAddSubCategory}
+              aria-label="Add sub-category"
             >
               <Plus className="w-4 h-4" />
             </Button>
@@ -101,6 +102,7 @@ export function CategoryItem({ category }: CategoryItemProps) {
               size="icon"
               className="h-8 w-8 sm:h-7 sm:w-7 text-muted-foreground hover:text-destructive touch-manipulation"
               onClick={() => setShowDeleteConfirm(true)}
+              aria-label="Delete category"
             >
               <Trash2 className="w-4 h-4" />
             </Button>
@@ -129,6 +131,6 @@ export function CategoryItem({ category }: CategoryItemProps) {
         title="Delete Category"
         description="Are you sure? This will delete all sub-categories within. This action cannot be undone."
       />
-    </>
+    </div>
   );
 }
