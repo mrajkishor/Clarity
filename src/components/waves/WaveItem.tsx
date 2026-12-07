@@ -9,6 +9,7 @@ import { RichTextEditor } from '@/components/ui/RichTextEditor';
 import { WaveSubCategoryRef } from './WaveSubCategoryRef';
 import { WaveSubCategorySnapshot } from './WaveSubCategorySnapshot';
 import { SubCategorySelector } from './SubCategorySelector';
+import { WaveTimeline } from './WaveTimeline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
@@ -83,6 +84,7 @@ export function WaveItem({ wave }: WaveItemProps) {
         hasChildren={true}
         onToggle={() => dispatch({ type: 'TOGGLE_WAVE', payload: { id: wave.id } })}
         header={
+          <div className="space-y-1">
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 flex-wrap">
             <h3 className="text-base sm:text-lg font-serif font-medium">
               <span data-testid="wave-name">
@@ -116,6 +118,8 @@ export function WaveItem({ wave }: WaveItemProps) {
                   : wave.subCategorySnapshots.length} tasks
               </span>
             </div>
+          </div>
+          <WaveTimeline wave={wave} />
           </div>
         }
         actions={
