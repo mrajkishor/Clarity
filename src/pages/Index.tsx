@@ -8,6 +8,7 @@ import { RollingWaves } from '@/components/waves/RollingWaves';
 import { Notepad } from '@/components/notes/Notepad';
 import { Analytics } from '@/components/analytics/Analytics';
 import { BackupControls } from '@/components/backup/BackupControls';
+import { AutosaveStatus } from '@/components/backup/AutosaveStatus';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,7 @@ function ProductivityApp() {
             
             {/* Actions */}
             <div className="flex items-center gap-1 sm:gap-2">
+              <AutosaveStatus />
               <BackupControls />
               <ThemeToggle />
               <Button 

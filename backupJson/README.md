@@ -4,6 +4,8 @@ Backups of your Clarity data. Every file here is a normal Clarity backup
 (the same format the **Export** button downloads), so any of them can be
 loaded with **Import**.
 
+![alt text](image.png)
+
 ```
 backupJson/
 ├─ README.md
@@ -30,11 +32,17 @@ Example: `clarity_backup_2026-12-07_10-12-40.json`
 Written automatically. About 1.5 seconds after any change to your data
 (switching tabs does not count), the app:
 
-1. writes a new `clarity_backup_<timestamp>.json` here,
-2. moves the previous one into `history/`,
-3. cleans up `history/`.
+1. compares your data with the latest backup here, and stops if nothing
+   changed (so opening or reloading the app does not create duplicates),
+2. writes a new `clarity_backup_<timestamp>.json` here,
+3. moves the previous one into `history/`,
+4. cleans up `history/`.
 
 So `exports/` always holds exactly one file: your latest data.
+
+The header shows what autosave is doing: **Saved 10:12** (hover to see the
+file path), **Saving…**, **Autosave failed** (hover for the reason), or
+**Autosave off** when the app is running somewhere that cannot write files.
 
 ### exports/history/
 
@@ -64,20 +72,28 @@ own; importing is always manual, with a confirmation.
 
 | How you run Clarity | Autosave |
 |---|---|
-| `npm run dev` (dev server) | Yes, writes to `<project>/backupJson` |
 | Desktop app (Electron) | Yes, writes to `C:\Abyss\Clarity\backupJson` (or `<project>/backupJson` when run from source) |
+| `npm run dev` (dev server) | Yes, but to `<project>/backupJson-dev`, never here |
 | Plain browser / Android | No, a web page cannot write to folders on disk; use **Export** |
 
-Set the `CLARITY_BACKUP_DIR` environment variable to use a different folder.
+**This folder belongs to the desktop app.** The dev server and the desktop
+app each keep their own copy of your data (in separate browser storage), so
+the dev server saves to `backupJson-dev/` instead. Otherwise the two would
+overwrite each other's backups here.
+
+To use different folders, set `CLARITY_BACKUP_DIR` (desktop app) or
+`CLARITY_DEV_BACKUP_DIR` (dev server).
 
 ## Git
 
-`exports/` contents are ignored by git (`.gitignore`) because they hold
-personal data and change on every edit. `imports/` is tracked.
+`exports/` contents and the whole `backupJson-dev/` folder are ignored by git
+(`.gitignore`) because they hold personal data and change on every edit.
+`imports/` is tracked.
 
 ## Code
 
-- `src/lib/autosave.ts`: watches for changes and sends the backup
+- `src/lib/autosave.ts`: watches for changes, sends the backup, tracks the status
+- `src/components/backup/AutosaveStatus.tsx`: the status label in the header
 - `src/lib/backupFileName.ts`: builds the file name
 - `desktop/autosave-writer.js`: writes the files and manages `history/`
   (used by both `vite.config.mts` and the desktop app)

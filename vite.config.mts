@@ -7,9 +7,11 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 // Shared with the Electron app (CommonJS)
 const { writeAutosave } = createRequire(import.meta.url)("./desktop/autosave-writer.js");
 
-// Autosave folder (see desktop/autosave-writer.js for the layout).
-// Override it with the CLARITY_BACKUP_DIR environment variable.
-const BACKUP_DIR = process.env.CLARITY_BACKUP_DIR || path.resolve("./backupJson");
+// Autosave folder for the dev server (see desktop/autosave-writer.js for the layout).
+// The dev server keeps its own data (separate browser storage from the desktop app),
+// so it must not write into backupJson/, which belongs to the desktop app.
+// Override it with the CLARITY_DEV_BACKUP_DIR environment variable.
+const BACKUP_DIR = process.env.CLARITY_DEV_BACKUP_DIR || path.resolve("./backupJson-dev");
 
 function clarityAutosave(): Plugin {
   return {
