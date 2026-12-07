@@ -17,7 +17,7 @@ export function TaskManager() {
     <div className="animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-6">
         <div>
-          <h2 className="text-xl sm:text-2xl font-serif font-medium">Task Manager</h2>
+          <h2 className="text-xl sm:text-2xl font-serif font-medium text-brand-gradient w-fit">Task Manager</h2>
           <p className="text-muted-foreground text-xs sm:text-sm mt-0.5 sm:mt-1">
             Your single source of truth for all tasks
           </p>
@@ -28,7 +28,7 @@ export function TaskManager() {
         </Button>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-3">
         {state.categories.length === 0 ? (
           <div className="text-center py-8 sm:py-12 text-muted-foreground">
             <p className="mb-4 text-sm sm:text-base">No categories yet</p>
@@ -38,8 +38,10 @@ export function TaskManager() {
             </Button>
           </div>
         ) : (
-          state.categories.map((category) => (
-            <CategoryItem key={category.id} category={category} />
+          state.categories.map((category, i) => (
+            <div key={category.id} className="stagger-item" style={{ '--i': i } as React.CSSProperties}>
+              <CategoryItem category={category} />
+            </div>
           ))
         )}
       </div>

@@ -18,6 +18,18 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@clarity" />
   <meta name="twitter:image" content="https://clarity.dev/opengraph-image-p98pqg.png" />
+  <!-- Apply the saved theme before first paint so dark mode doesn't flash light -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('clarity-theme') || 'system';
+        var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        var el = document.documentElement;
+        el.classList.add(dark ? 'dark' : 'light');
+        el.style.colorScheme = dark ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
 </head>
 
 <body>

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Target, ListTree, Waves, BarChart3, StickyNote } from 'lucide-react';
 import { useProductivity } from '@/store/productivityStore';
 import { cn } from '@/lib/utils';
@@ -12,9 +13,25 @@ const tabs = [
 
 export function TabNavigation() {
   const { state, dispatch } = useProductivity();
+  const navRef = useRef<HTMLElement>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+
+  // Slide the underline to the active tab (and follow layout/font changes)
+  useLayoutEffect(() => {
+    const update = () => {
+      const el = tabRefs.current[state.activeTab];
+      if (el) setIndicator({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    if (navRef.current) observer.observe(navRef.current);
+    document.fonts?.ready.then(update);
+    return () => observer.disconnect();
+  }, [state.activeTab]);
 
   return (
-    <nav className="flex items-center gap-6" data-testid="desktop-tab-nav">
+    <nav ref={navRef} className="relative flex items-center gap-6" data-testid="desktop-tab-nav">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = state.activeTab === tab.id;
@@ -22,22 +39,33 @@ export function TabNavigation() {
         return (
           <button
             key={tab.id}
+            ref={(el) => (tabRefs.current[tab.id] = el)}
             onClick={() => dispatch({ type: 'SET_ACTIVE_TAB', payload: tab.id })}
+            aria-current={isActive ? 'page' : undefined}
             className={cn(
-              'relative flex items-center gap-2 pb-3 font-sans text-sm font-medium transition-colors duration-200',
-              isActive
-                ? 'text-foreground'
-                : 'text-muted-foreground hover:text-foreground'
+              'group relative flex items-center gap-2 pb-3 font-sans text-sm font-medium transition-colors duration-200',
+              isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
             )}
           >
-            <Icon className="w-4 h-4" />
+            <Icon
+              className={cn(
+                'w-4 h-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                isActive ? 'text-brand scale-110' : 'group-hover:-translate-y-0.5'
+              )}
+            />
             <span>{tab.label}</span>
-            {isActive && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
-            )}
           </button>
         );
       })}
+
+      {/* Sliding active indicator */}
+      {indicator && (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-0 h-[3px] rounded-full bg-brand-gradient shadow-[0_0_12px_hsl(var(--brand)/0.55)] transition-[left,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ left: indicator.left, width: indicator.width }}
+        />
+      )}
     </nav>
   );
 }

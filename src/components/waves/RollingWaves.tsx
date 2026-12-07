@@ -53,7 +53,7 @@ export function RollingWaves() {
     <div className="animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-6">
         <div>
-          <h2 className="text-xl sm:text-2xl font-serif font-medium">Rolling Waves</h2>
+          <h2 className="text-xl sm:text-2xl font-serif font-medium text-brand-gradient w-fit">Rolling Waves</h2>
           <p className="text-muted-foreground text-xs sm:text-sm mt-0.5 sm:mt-1">
             Time-boxed execution cycles for focused work
           </p>
@@ -74,7 +74,11 @@ export function RollingWaves() {
             </Button>
           </div>
         ) : (
-          state.waves.map((wave) => <WaveItem key={wave.id} wave={wave} />)
+          state.waves.map((wave, i) => (
+            <div key={wave.id} className="stagger-item" style={{ '--i': i } as React.CSSProperties}>
+              <WaveItem wave={wave} />
+            </div>
+          ))
         )}
       </div>
     </div>

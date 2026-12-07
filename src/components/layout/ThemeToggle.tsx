@@ -21,7 +21,11 @@ export function ThemeToggle() {
       aria-label={label}
       className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground touch-manipulation"
     >
-      {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+      {isDark ? (
+        <Sun key="sun" className="w-4 h-4 animate-spin-in" />
+      ) : (
+        <Moon key="moon" className="w-4 h-4 animate-spin-in" />
+      )}
     </Button>
   );
 }

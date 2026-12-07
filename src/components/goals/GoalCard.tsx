@@ -21,7 +21,8 @@ export function GoalCard({ goal }: GoalCardProps) {
 
   return (
     <>
-      <div className="group bg-card border border-border/80 rounded-xl p-4 sm:p-4 animate-fade-in shadow-sm hover:shadow-md transition-shadow">
+      <div className="group relative overflow-hidden bg-card/90 border border-border/80 rounded-xl p-4 sm:p-4 shadow-sm card-lift">
+        <span aria-hidden="true" className="absolute left-0 top-4 bottom-4 w-[3px] rounded-r-full bg-brand-gradient opacity-60 group-hover:opacity-100 transition-opacity" />
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <RichTextEditor

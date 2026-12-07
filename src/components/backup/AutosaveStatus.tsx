@@ -18,7 +18,7 @@ export function AutosaveStatus() {
     case 'starting':
       return null;
     case 'saved':
-      icon = <Check className="w-3.5 h-3.5" />;
+      icon = <Check key={status.savedAt} className="w-3.5 h-3.5 text-brand animate-pop-in" />;
       label = `Saved ${timeOf(status.savedAt)}`;
       title = status.file ? `Autosaved to ${status.file}` : 'Autosaved';
       break;
