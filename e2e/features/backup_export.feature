@@ -9,7 +9,7 @@ Feature: Backup Export
   Scenario: Export current state downloads a versioned, timestamped JSON file
     Given I have at least one goal, one category with a sub-category, and one wave
     When I click "Export Backup"
-    Then a file named like "rolling-waves-backup-*.json" should be downloaded
+    Then a file named like "clarity_backup_*.json" should be downloaded
     And the file should contain a numeric "version" field and an ISO "timestamp" field
     And the file's "data" field should include my goal, category, and wave
 

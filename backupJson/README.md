@@ -65,6 +65,10 @@ Your own place for backups you want to import later, such as the starter
 `clarity_defaults_*.json`. The app never reads or changes this folder on its
 own; importing is always manual, with a confirmation.
 
+In the desktop app, **Import** opens its file dialog here, and **Export**
+suggests saving here too (not in `exports/`, where autosave would move the
+file into `history/`).
+
 > Importing **replaces all** current data. The current data is still safe in
 > `exports/` and `exports/history/` if you need it back.
 

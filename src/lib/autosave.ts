@@ -26,6 +26,8 @@ declare global {
   interface Window {
     clarityDesktop?: {
       autosave: (fileName: string, json: string) => Promise<AutosaveResult>;
+      /** Native open dialog in backupJson/imports; null if cancelled */
+      openBackupFile?: () => Promise<{ name: string; content: string } | null>;
     };
   }
 }

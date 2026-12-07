@@ -1,5 +1,6 @@
-const { app, BrowserWindow, ipcMain } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("path");
+const fs = require("fs");
 const { writeAutosave } = require("./autosave-writer");
 
 // Autosave folder (see autosave-writer.js for the layout).
@@ -16,6 +17,20 @@ ipcMain.handle("clarity:autosave", (_event, fileName, json) => {
   }
 });
 
+// Import: native open dialog that starts in backupJson/imports
+ipcMain.handle("clarity:open-backup", async (event) => {
+  const importsDir = path.join(BACKUP_DIR, "imports");
+  fs.mkdirSync(importsDir, { recursive: true });
+  const { canceled, filePaths } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
+    title: "Import Clarity backup",
+    defaultPath: importsDir,
+    filters: [{ name: "Clarity backup", extensions: ["json"] }],
+    properties: ["openFile"],
+  });
+  if (canceled || !filePaths[0]) return null;
+  return { name: path.basename(filePaths[0]), content: fs.readFileSync(filePaths[0], "utf8") };
+});
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
@@ -29,6 +44,18 @@ function createWindow() {
   const indexPath = app.isPackaged
     ? path.join(process.resourcesPath, "app.asar", "dist", "index.html")
     : path.join(__dirname, "../dist/index.html");
+
+  // Export: the save dialog starts in backupJson/imports (files you keep).
+  // Not exports/, because autosave moves any backup there into history.
+  win.webContents.session.on("will-download", (_event, item) => {
+    const importsDir = path.join(BACKUP_DIR, "imports");
+    fs.mkdirSync(importsDir, { recursive: true });
+    item.setSaveDialogOptions({
+      title: "Export Clarity backup",
+      defaultPath: path.join(importsDir, item.getFilename()),
+      filters: [{ name: "Clarity backup", extensions: ["json"] }],
+    });
+  });
 
   win.loadFile(indexPath);
 
