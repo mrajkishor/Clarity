@@ -40,7 +40,16 @@ export function CategoryItem({ category }: CategoryItemProps) {
   };
 
   return (
-    <div data-testid="category-item">
+    <div
+      data-testid="category-item"
+      className="group/card relative overflow-hidden bg-card/85 border border-border/70 rounded-xl p-1 shadow-sm card-lift"
+    >
+      {/* Category colour stripe */}
+      <span
+        aria-hidden="true"
+        className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full opacity-70 group-hover/card:opacity-100 transition-opacity"
+        style={{ backgroundColor: normalizeColor(category.color) }}
+      />
       <TreeNode
         level={0}
         isExpanded={category.isExpanded}

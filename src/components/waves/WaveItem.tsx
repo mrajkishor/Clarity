@@ -62,7 +62,21 @@ export function WaveItem({ wave }: WaveItemProps) {
   const isEditable = status === 'in-progress';
 
   return (
-    <div data-testid="wave-item">
+    <div
+      data-testid="wave-item"
+      className={cn(
+        'group/card relative overflow-hidden bg-card/85 border rounded-xl p-1 shadow-sm card-lift',
+        status === 'in-progress' ? 'border-brand/30' : 'border-border/70'
+      )}
+    >
+      {/* Live waves get a brand stripe */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full transition-opacity',
+          status === 'in-progress' ? 'bg-brand-gradient' : 'bg-border'
+        )}
+      />
       <TreeNode
         level={0}
         isExpanded={wave.isExpanded}

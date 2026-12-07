@@ -62,6 +62,11 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
         "tree-line": "hsl(var(--tree-line))",
+        brand: {
+          DEFAULT: "hsl(var(--brand))",
+          2: "hsl(var(--brand-2))",
+          foreground: "hsl(var(--brand-foreground))",
+        },
         tag: {
           sage: "hsl(var(--tag-sage))",
           "sage-text": "hsl(var(--tag-sage-text))",

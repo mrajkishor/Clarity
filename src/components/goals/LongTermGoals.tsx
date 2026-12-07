@@ -15,7 +15,7 @@ export function LongTermGoals() {
       {/* Header section */}
       <div className="flex items-start sm:items-center justify-between gap-3 mb-5 sm:mb-6">
         <div className="flex-1 min-w-0">
-          <h2 className="text-2xl sm:text-2xl font-serif font-medium leading-tight">Long-Term Goals</h2>
+          <h2 className="text-2xl sm:text-2xl font-serif font-medium leading-tight text-brand-gradient w-fit">Long-Term Goals</h2>
           <p className="text-muted-foreground text-sm sm:text-sm mt-1">
             Define your vision and direction
           </p>
@@ -42,8 +42,10 @@ export function LongTermGoals() {
             </Button>
           </div>
         ) : (
-          state.goals.map((goal) => (
-            <GoalCard key={goal.id} goal={goal} />
+          state.goals.map((goal, i) => (
+            <div key={goal.id} className="stagger-item" style={{ '--i': i } as React.CSSProperties}>
+              <GoalCard goal={goal} />
+            </div>
           ))
         )}
       </div>

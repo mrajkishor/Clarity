@@ -12,10 +12,21 @@ const tabs = [
 
 export function MobileNavigation() {
   const { state, dispatch } = useProductivity();
+  const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === state.activeTab));
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background/98 backdrop-blur-lg border-t border-border/50 safe-area-bottom lg:hidden shadow-[0_-4px_20px_-4px_rgba(0,0,0,0.08)]">
-      <div className="flex items-center justify-around h-[68px] px-1 max-w-lg mx-auto">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl backdrop-saturate-150 border-t border-border/60 safe-area-bottom lg:hidden shadow-[0_-8px_24px_-12px_hsl(var(--foreground)/0.18)]">
+      <div className="relative grid grid-cols-5 h-[68px] px-1 max-w-lg mx-auto">
+        {/* Sliding highlight behind the active tab */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 bottom-0 left-1 flex justify-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ width: 'calc((100% - 0.5rem) / 5)', transform: `translateX(${activeIndex * 100}%)` }}
+        >
+          <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-brand-gradient shadow-[0_0_10px_hsl(var(--brand)/0.6)]" />
+          <span className="absolute top-2.5 h-9 w-12 rounded-2xl bg-brand/10" />
+        </span>
+
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = state.activeTab === tab.id;
@@ -24,30 +35,26 @@ export function MobileNavigation() {
             <button
               key={tab.id}
               onClick={() => dispatch({ type: 'SET_ACTIVE_TAB', payload: tab.id })}
+              aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'relative flex flex-col items-center justify-center gap-1 px-2 py-2 rounded-xl transition-all duration-300 min-w-[56px] touch-manipulation active:scale-95',
-                isActive
-                  ? 'text-primary'
-                  : 'text-muted-foreground active:text-foreground'
+                'relative flex flex-col items-center justify-center gap-1 px-2 py-2 transition-colors duration-300 touch-manipulation active:scale-95',
+                isActive ? 'text-brand' : 'text-muted-foreground active:text-foreground'
               )}
             >
-              {/* Active indicator dot */}
-              {isActive && (
-                <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary" />
-              )}
-              <div className={cn(
-                'p-1.5 rounded-lg transition-all duration-300',
-                isActive ? 'bg-primary/10' : ''
-              )}>
-                <Icon className={cn(
-                  'w-5 h-5 transition-transform duration-300',
-                  isActive && 'scale-110'
-                )} />
+              <div className="p-1.5">
+                <Icon
+                  className={cn(
+                    'w-5 h-5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                    isActive && 'scale-110 -translate-y-0.5'
+                  )}
+                />
               </div>
-              <span className={cn(
-                'text-[10px] font-medium leading-none transition-all duration-300',
-                isActive ? 'opacity-100' : 'opacity-70'
-              )}>
+              <span
+                className={cn(
+                  'text-[10px] font-medium leading-none transition-opacity duration-300',
+                  isActive ? 'opacity-100' : 'opacity-70'
+                )}
+              >
                 {tab.label}
               </span>
             </button>

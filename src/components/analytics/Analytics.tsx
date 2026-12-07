@@ -11,7 +11,7 @@ export function Analytics() {
     <div className="animate-fade-in space-y-8 sm:space-y-12">
       {/* Header */}
       <div>
-        <h2 className="text-xl sm:text-2xl font-serif font-medium tracking-tight">
+        <h2 className="text-xl sm:text-2xl font-serif font-medium tracking-tight text-brand-gradient w-fit">
           Analytics
         </h2>
         <p className="text-muted-foreground text-xs sm:text-sm mt-0.5 sm:mt-1">

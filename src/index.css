@@ -40,6 +40,14 @@
 
     --radius: 0.5rem;
 
+    /* Brand accent (emerald + warm amber) */
+    --brand: 160 52% 33%;
+    --brand-2: 28 88% 52%;
+    --brand-foreground: 0 0% 100%;
+    --glow-1: 160 60% 45%;
+    --glow-2: 32 95% 60%;
+    --glow-opacity: 0.16;
+
     /* Tag colors */
     --tag-sage: 150 25% 88%;
     --tag-sage-text: 150 30% 30%;
@@ -125,6 +133,13 @@
     --input: 30 10% 18%;
     --ring: 150 20% 45%;
 
+    --brand: 158 50% 52%;
+    --brand-2: 32 90% 62%;
+    --brand-foreground: 30 15% 8%;
+    --glow-1: 160 55% 35%;
+    --glow-2: 28 80% 45%;
+    --glow-opacity: 0.14;
+
     --tag-sage: 150 20% 20%;
     --tag-sage-text: 150 25% 75%;
     --tag-sky: 200 25% 20%;
@@ -186,6 +201,25 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    transition: background-color 0.35s ease, color 0.35s ease;
+  }
+
+  /* Soft, slowly drifting brand glow behind everything */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -20vmax;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(38vmax 32vmax at 12% 8%, hsl(var(--glow-1) / var(--glow-opacity)), transparent 70%),
+      radial-gradient(34vmax 30vmax at 92% 4%, hsl(var(--glow-2) / var(--glow-opacity)), transparent 70%),
+      radial-gradient(40vmax 34vmax at 70% 110%, hsl(var(--glow-1) / calc(var(--glow-opacity) * 0.6)), transparent 70%);
+    animation: aurora-drift 36s ease-in-out infinite alternate;
+  }
+
+  ::selection {
+    background: hsl(var(--brand) / 0.22);
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -249,6 +283,131 @@
   /* Touch manipulation for better mobile interaction */
   .touch-manipulation {
     touch-action: manipulation;
+  }
+
+  /* Brand gradient helpers */
+  .bg-brand-gradient {
+    background-image: linear-gradient(120deg, hsl(var(--brand)), hsl(var(--brand-2)));
+  }
+
+  .text-brand-gradient {
+    background-image: linear-gradient(100deg, hsl(var(--foreground)) 30%, hsl(var(--brand)) 75%, hsl(var(--brand-2)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Page entrance on tab change */
+  .page-enter {
+    animation: page-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Lists: items rise in one after another (set --i on each item) */
+  .stagger-item {
+    animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(min(var(--i, 0), 12) * 45ms);
+  }
+
+  /* Cards that lift a little on hover */
+  .card-lift {
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+
+  .card-lift:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 30px -14px hsl(var(--foreground) / 0.18), 0 2px 6px -2px hsl(var(--foreground) / 0.06);
+    border-color: hsl(var(--brand) / 0.25);
+  }
+
+  /* Moving sheen on partly-done progress bars */
+  .progress-sheen {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, hsl(0 0% 100% / 0.45), transparent);
+    transform: translateX(-100%);
+    animation: sheen 2.4s ease-in-out infinite;
+  }
+
+  /* Small pulsing "live" dot */
+  .live-dot {
+    position: relative;
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: currentColor;
+  }
+
+  .live-dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    animation: ping-soft 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+}
+
+@keyframes aurora-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(2vmax, 1.5vmax, 0) scale(1.05); }
+  100% { transform: translate3d(-2vmax, 2.5vmax, 0) scale(1.02); }
+}
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(10px); filter: blur(2px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes sheen {
+  0% { transform: translateX(-100%); }
+  60%, 100% { transform: translateX(100%); }
+}
+
+@keyframes ping-soft {
+  0% { transform: scale(1); opacity: 0.6; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
+
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes spin-in {
+  from { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+  to { opacity: 1; transform: none; }
+}
+
+.animate-pop-in {
+  animation: pop-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-spin-in {
+  animation: spin-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Respect the system "reduce motion" setting everywhere */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

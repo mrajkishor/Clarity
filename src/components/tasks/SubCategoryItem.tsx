@@ -62,12 +62,12 @@ export function SubCategoryItem({
           })
         }
         className={cn(
-          subCategory.isHighlighted && 'ring-2 ring-accent ring-offset-2 ring-offset-background rounded-lg'
+          subCategory.isHighlighted && 'ring-2 ring-brand-2/60 ring-offset-2 ring-offset-background rounded-lg shadow-[0_0_18px_-6px_hsl(var(--brand-2)/0.6)]'
         )}
         header={
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap flex-1">
             <ColorDot color={categoryColor} />
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-[8.5rem] sm:min-w-0">
               <RichTextEditor
                 value={subCategory.title}
                 onChange={(title) => handleUpdateField({ title })}
@@ -79,7 +79,13 @@ export function SubCategoryItem({
             {/* Compact execution badges in header */}
             <div className="flex items-center gap-1.5 sm:gap-2 ml-1 sm:ml-2">
               <StatusBadge status={subCategory.status} readonly />
-              <span className="text-[10px] sm:text-xs text-muted-foreground">
+              <span aria-hidden="true" className="hidden sm:block w-10 h-1 rounded-full bg-muted overflow-hidden">
+                <span
+                  className="block h-full rounded-full bg-brand-gradient transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={{ width: `${Math.round(subCategory.completion * 100)}%` }}
+                />
+              </span>
+              <span className="text-[10px] sm:text-xs text-muted-foreground tabular-nums">
                 {Math.round(subCategory.completion * 100)}%
               </span>
               {subCategory.isHighlighted && (

@@ -47,10 +47,11 @@ export function StatusBadge({ status, onChange, readonly }: StatusBadgeProps) {
     return (
       <span
         className={cn(
-          'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium',
+          'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium',
           config.className
         )}
       >
+        {status === 'in-progress' && <span aria-hidden="true" className="live-dot" />}
         {config.label}
       </span>
     );
@@ -191,14 +192,17 @@ export function CompletionInput({ value, onChange, readonly }: CompletionInputPr
     return 'bg-muted-foreground/40';
   };
 
+  const barClass = cn(
+    'h-full rounded-full transition-[width,background-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]',
+    getProgressColor(),
+    value > 0 && value < 1 && 'progress-sheen'
+  );
+
   if (readonly) {
     return (
       <div className="flex items-center gap-2 min-w-[80px]">
         <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
-          <div
-            className={cn('h-full rounded-full transition-all', getProgressColor())}
-            style={{ width: `${value * 100}%` }}
-          />
+          <div className={barClass} style={{ width: `${value * 100}%` }} />
         </div>
         <span className="text-xs text-muted-foreground w-8">{formatCompletion(value)}</span>
       </div>
@@ -226,10 +230,7 @@ export function CompletionInput({ value, onChange, readonly }: CompletionInputPr
       className="flex items-center gap-2 min-w-[80px] group cursor-pointer"
     >
       <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
-        <div
-          className={cn('h-full rounded-full transition-all', getProgressColor())}
-          style={{ width: `${value * 100}%` }}
-        />
+        <div className={barClass} style={{ width: `${value * 100}%` }} />
       </div>
       <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors w-8">
         {formatCompletion(value)}
