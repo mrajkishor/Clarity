@@ -36,7 +36,16 @@ export function BackupControls() {
     }
   };
 
-  const handleImportClick = () => {
+  const handleImportClick = async () => {
+    // Desktop app: native dialog that opens in backupJson/imports
+    if (window.clarityDesktop?.openBackupFile) {
+      const picked = await window.clarityDesktop.openBackupFile();
+      if (picked) {
+        setPendingFile(new File([picked.content], picked.name, { type: 'application/json' }));
+        setIsConfirmOpen(true);
+      }
+      return;
+    }
     fileInputRef.current?.click();
   };
 
@@ -128,7 +137,8 @@ export function BackupControls() {
               <AlertCircle className="h-5 w-5 text-amber-500" />
               Restore from backup?
             </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-2">
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-muted-foreground">
               <p>
                 This will <strong>completely replace</strong> all your current data
                 with the backup file contents.
@@ -139,6 +149,7 @@ export function BackupControls() {
               <p className="text-amber-600 dark:text-amber-400">
                 This action cannot be undone. Consider exporting your current data first.
               </p>
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

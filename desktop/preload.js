@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-// Exposes autosave to the web app (see src/lib/autosave.ts)
+// Exposes desktop-only features to the web app (see src/lib/autosave.ts)
 contextBridge.exposeInMainWorld("clarityDesktop", {
   autosave: (fileName, json) => ipcRenderer.invoke("clarity:autosave", fileName, json),
+  openBackupFile: () => ipcRenderer.invoke("clarity:open-backup"),
 });
