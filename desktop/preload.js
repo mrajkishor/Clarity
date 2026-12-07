@@ -4,4 +4,6 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("clarityDesktop", {
   autosave: (fileName, json) => ipcRenderer.invoke("clarity:autosave", fileName, json),
   openBackupFile: () => ipcRenderer.invoke("clarity:open-backup"),
+  listHistory: () => ipcRenderer.invoke("clarity:list-history"),
+  readHistoryFile: (id) => ipcRenderer.invoke("clarity:read-history", id),
 });

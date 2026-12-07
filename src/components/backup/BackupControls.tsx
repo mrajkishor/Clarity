@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Download, Upload, AlertCircle, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { exportBackup, importBackup } from '@/lib/backup';
+import { historyAvailable } from '@/lib/history';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -146,9 +147,15 @@ export function BackupControls() {
               <p className="text-muted-foreground">
                 File: {pendingFile?.name}
               </p>
-              <p className="text-amber-600 dark:text-amber-400">
-                This action cannot be undone. Consider exporting your current data first.
-              </p>
+              {historyAvailable() ? (
+                <p>
+                  Your current data stays in <strong>History</strong>, so you can undo this.
+                </p>
+              ) : (
+                <p className="text-amber-600 dark:text-amber-400">
+                  This action cannot be undone. Consider exporting your current data first.
+                </p>
+              )}
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
