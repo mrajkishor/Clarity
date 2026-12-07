@@ -1,7 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("path");
 const fs = require("fs");
-const { writeAutosave } = require("./autosave-writer");
+const { writeAutosave, listHistory, readHistoryFile } = require("./autosave-writer");
 
 // Autosave folder (see autosave-writer.js for the layout).
 // Override it with the CLARITY_BACKUP_DIR environment variable.
@@ -16,6 +16,17 @@ ipcMain.handle("clarity:autosave", (_event, fileName, json) => {
     return { ok: false, error: error instanceof Error ? error.message : "Write failed" };
   }
 });
+
+// History flyout: list versions + imports, and read one file
+const safely = (fn) => {
+  try {
+    return fn();
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Failed" };
+  }
+};
+ipcMain.handle("clarity:list-history", () => safely(() => listHistory(BACKUP_DIR)));
+ipcMain.handle("clarity:read-history", (_event, id) => safely(() => readHistoryFile(BACKUP_DIR, id)));
 
 // Import: native open dialog that starts in backupJson/imports
 ipcMain.handle("clarity:open-backup", async (event) => {

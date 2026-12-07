@@ -1,12 +1,15 @@
 import { ProductivityState } from '@/types/productivity';
 import { useProductivityStore, STORE_VERSION } from '@/store/productivityStore';
 import { backupFileName } from '@/lib/backupFileName';
+import { flushAutosave, recordExport, tagNextSave } from '@/lib/autosave';
 
 // Backup file structure
 export interface BackupFile {
   version: number;
   timestamp: string;
   data: ProductivityState;
+  /** Why autosave wrote it (History flyout); absent in older files */
+  meta?: { reason: string; source?: string; exports?: string[] };
 }
 
 // Validation result
@@ -145,6 +148,9 @@ export function exportBackup(): void {
 
   // Cleanup
   URL.revokeObjectURL(url);
+
+  // Mark the export on the current version in History
+  void recordExport();
 }
 
 /**
@@ -186,6 +192,10 @@ export async function importBackup(file: File): Promise<{ success: boolean; mess
     if (!validation.valid) {
       return { success: false, message: validation.error || 'Invalid backup' };
     }
+
+    // Save pending edits first, so what's replaced stays in History
+    await flushAutosave();
+    tagNextSave({ reason: 'import', source: file.name });
 
     // Restore state
     const store = useProductivityStore.getState();

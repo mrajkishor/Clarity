@@ -1,0 +1,377 @@
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { CloudOff, Copy, FileJson, History, Loader2, Pencil, RotateCcw, Undo2, Upload } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { ToastAction } from '@/components/ui/toast';
+import { useToast } from '@/hooks/use-toast';
+import { getAutosaveStatus, subscribeAutosaveStatus } from '@/lib/autosave';
+import {
+  describeChanges,
+  describeTime,
+  historyAvailable,
+  listHistory,
+  restoreEntry,
+  type HistoryEntry,
+} from '@/lib/history';
+import { cn } from '@/lib/utils';
+
+/**
+ * History flyout: a simple list of "what happened", newest first, with one
+ * button to go back. Kept deliberately plain: short words, big targets.
+ */
+
+const fullTime = (iso: string) =>
+  new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+
+// "clarity_defaults_2026-12-07_09-54-59.json" -> "Defaults"
+function friendlyName(fileName: string) {
+  const m = /^clarity_(.+?)_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$/i.exec(fileName);
+  const base = (m ? m[1] : fileName.replace(/\.json$/i, '')).replace(/[_-]+/g, ' ').trim();
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+
+function storyOf(entry: HistoryEntry) {
+  switch (entry.reason) {
+    case 'import':
+      return { icon: Upload, text: 'You opened a file', tone: 'text-brand-2 bg-brand-2/15' };
+    case 'restore':
+      return { icon: RotateCcw, text: 'You went back', tone: 'text-status-in-progress bg-status-in-progress/15' };
+    default:
+      return { icon: Pencil, text: 'You made changes', tone: 'text-brand bg-brand/15' };
+  }
+}
+
+type Pending = { entry: HistoryEntry; kind: 'undo' | 'version' | 'file' };
+
+export function HistoryPanel() {
+  const { toast } = useToast();
+  const available = historyAvailable();
+  const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [versions, setVersions] = useState<HistoryEntry[]>([]);
+  const [files, setFiles] = useState<HistoryEntry[]>([]);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const status = useSyncExternalStore(subscribeAutosaveStatus, getAutosaveStatus);
+  const savedAt = status.state === 'saved' ? status.savedAt : undefined;
+
+  const refresh = useCallback(async () => {
+    if (!available) return null;
+    try {
+      const result = await listHistory();
+      if (!result.ok) throw new Error(result.error || 'Could not load history');
+      setVersions(result.versions ?? []);
+      setFiles(result.imports ?? []);
+      setError(null);
+      return result;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load history');
+      return null;
+    } finally {
+      setLoaded(true);
+    }
+  }, [available]);
+
+  // Load when opened, and again after each autosave while open
+  useEffect(() => {
+    if (open) void refresh();
+  }, [open, savedAt, refresh]);
+
+  const goBack = useCallback(
+    async (entry: HistoryEntry, offerUndo = true) => {
+      setBusy(true);
+      const result = await restoreEntry(entry);
+      setBusy(false);
+      if (!result.success) {
+        toast({ title: 'That didn’t work', description: result.message, variant: 'destructive' });
+        return;
+      }
+      const latest = await refresh();
+      // What you had a moment ago is now second in the list
+      const before = latest?.versions?.[1];
+      toast({
+        title: entry.folder === 'imports' ? 'File opened' : 'Done! You went back.',
+        description: offerUndo && before ? 'Changed your mind? Press Undo.' : undefined,
+        action:
+          offerUndo && before ? (
+            <ToastAction altText="Undo" onClick={() => void goBack(before, false)}>
+              Undo
+            </ToastAction>
+          ) : undefined,
+      });
+    },
+    [refresh, toast]
+  );
+
+  const confirm = async () => {
+    if (!pending) return;
+    const { entry } = pending;
+    setPending(null);
+    await goBack(entry);
+  };
+
+  const previous = versions[1];
+
+  return (
+    <>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 h-9 sm:h-8 px-3 touch-manipulation"
+            data-testid="history-button"
+            title="History: see changes and go back"
+          >
+            <History className="h-4 w-4" />
+            <span className="hidden md:inline">History</span>
+          </Button>
+        </SheetTrigger>
+
+        <SheetContent
+          side="right"
+          className="w-full sm:max-w-md p-0 flex flex-col gap-0 bg-background/95 backdrop-blur-xl"
+          data-testid="history-panel"
+        >
+          <SheetHeader className="px-5 pt-5 pb-4 text-left space-y-1">
+            <div className="flex items-center gap-2.5">
+              <span className="grid place-items-center w-9 h-9 rounded-xl bg-brand-gradient text-brand-foreground shadow-[0_6px_16px_-8px_hsl(var(--brand)/0.8)]">
+                <History className="w-5 h-5" />
+              </span>
+              <SheetTitle className="font-serif text-2xl font-medium">History</SheetTitle>
+            </div>
+            <SheetDescription className="text-sm">
+              Everything you did, newest first. Made a mistake? Go back.
+            </SheetDescription>
+          </SheetHeader>
+
+          {!available ? (
+            <div className="flex-1 grid place-items-center px-8 text-center">
+              <div className="space-y-2">
+                <CloudOff className="w-9 h-9 mx-auto text-muted-foreground" />
+                <p className="font-medium">History lives in the desktop app</p>
+                <p className="text-sm text-muted-foreground">Here, press Export to save a copy.</p>
+              </div>
+            </div>
+          ) : (
+            <Tabs defaultValue="changes" className="flex-1 flex flex-col min-h-0">
+              <TabsList className="mx-5 grid grid-cols-2 h-10">
+                <TabsTrigger value="changes" className="h-8">
+                  Changes
+                </TabsTrigger>
+                <TabsTrigger value="files" className="h-8">
+                  Saved files
+                </TabsTrigger>
+              </TabsList>
+
+              {error && <p className="mx-5 mt-3 text-sm text-destructive">{error}</p>}
+
+              <TabsContent value="changes" className="flex-1 min-h-0 overflow-y-auto px-5 pb-6 mt-4">
+                {/* The one button most people need */}
+                {previous && (
+                  <Button
+                    className="w-full h-14 mb-5 gap-3 justify-start px-4 text-base rounded-xl bg-brand-gradient text-brand-foreground hover:opacity-95 shadow-[0_8px_20px_-10px_hsl(var(--brand)/0.9)]"
+                    disabled={busy}
+                    onClick={() => setPending({ entry: previous, kind: 'undo' })}
+                    data-testid="history-undo-last"
+                  >
+                    {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Undo2 className="w-5 h-5" />}
+                    <span className="text-left leading-tight">
+                      <span className="block font-semibold">Undo</span>
+                      <span className="block text-xs opacity-85 font-normal">Go back one step</span>
+                    </span>
+                  </Button>
+                )}
+
+                {loaded && versions.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-10">
+                    Nothing yet. Make a change and it shows up here.
+                  </p>
+                ) : (
+                  <ol className="relative" data-testid="history-versions">
+                    {versions.map((v, i) => {
+                      const story = storyOf(v);
+                      const Icon = story.icon;
+                      const now = i === 0;
+                      const changes = describeChanges(v.summary, versions[i + 1]?.summary).slice(0, 3);
+                      const last = i === versions.length - 1;
+                      return (
+                        <li
+                          key={v.id}
+                          className="stagger-item relative pl-11 pb-3"
+                          style={{ '--i': i } as React.CSSProperties}
+                          data-testid="history-version"
+                        >
+                          {/* timeline line + icon */}
+                          {!last && (
+                            <span aria-hidden="true" className="absolute left-[15px] top-9 bottom-0 w-0.5 rounded bg-border" />
+                          )}
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'absolute left-0 top-1.5 grid place-items-center w-8 h-8 rounded-full ring-4 ring-background',
+                              now ? 'bg-brand-gradient text-brand-foreground' : story.tone
+                            )}
+                          >
+                            <Icon className="w-4 h-4" />
+                          </span>
+
+                          <div
+                            className={cn(
+                              'flex items-center gap-3 rounded-xl border px-3.5 py-3',
+                              now ? 'border-brand/40 bg-brand/5' : 'border-border/60 bg-card/60'
+                            )}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="font-medium leading-snug">{story.text}</p>
+                              <p className="text-sm text-muted-foreground" title={fullTime(v.timestamp)}>
+                                {describeTime(v.timestamp)}
+                              </p>
+                              {(changes.length > 0 || v.exports.length > 0) && (
+                                <div className="flex flex-wrap gap-1.5 mt-2">
+                                  {changes.map((c) => (
+                                    <span
+                                      key={c.text}
+                                      className={cn(
+                                        'text-xs rounded-full px-2 py-0.5',
+                                        c.tone === 'up' && 'bg-status-done/10 text-status-done',
+                                        c.tone === 'down' && 'bg-destructive/10 text-destructive',
+                                        c.tone === 'same' && 'bg-secondary text-secondary-foreground'
+                                      )}
+                                    >
+                                      {c.text}
+                                    </span>
+                                  ))}
+                                  {v.exports.length > 0 && (
+                                    <span
+                                      className="inline-flex items-center gap-1 text-xs rounded-full px-2 py-0.5 bg-brand-2/10 text-brand-2"
+                                      title={v.exports.map(fullTime).join('\n')}
+                                    >
+                                      <Copy className="w-3 h-3" />
+                                      Copy saved
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                            {now ? (
+                              <span className="shrink-0 text-xs font-semibold text-brand bg-brand/10 rounded-full px-2.5 py-1">
+                                Now
+                              </span>
+                            ) : (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={busy || !v.valid}
+                                className="shrink-0 h-9 px-3 gap-1.5 hover:text-brand hover:border-brand/40"
+                                onClick={() => setPending({ entry: v, kind: 'version' })}
+                              >
+                                <RotateCcw className="w-4 h-4" />
+                                Go back
+                              </Button>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+
+                {versions.length > 0 && (
+                  <p className="text-xs text-muted-foreground text-center mt-3">
+                    We keep your last 10 changes.
+                  </p>
+                )}
+              </TabsContent>
+
+              <TabsContent value="files" className="flex-1 min-h-0 overflow-y-auto px-5 pb-6 mt-4">
+                {loaded && files.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-10">
+                    No saved files yet. Press Export to save one.
+                  </p>
+                ) : (
+                  <ul className="space-y-2.5" data-testid="history-files">
+                    {files.map((f, i) => (
+                      <li
+                        key={f.id}
+                        className="stagger-item flex items-center gap-3 rounded-xl border border-border/60 bg-card/60 px-3.5 py-3"
+                        style={{ '--i': i } as React.CSSProperties}
+                      >
+                        <span className="grid place-items-center w-8 h-8 rounded-full bg-brand-2/15 text-brand-2 shrink-0">
+                          <FileJson className="w-4 h-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium truncate" title={f.name}>
+                            {friendlyName(f.name)}
+                          </p>
+                          <p className="text-sm text-muted-foreground" title={fullTime(f.timestamp)}>
+                            {f.valid ? describeTime(f.timestamp) : 'Can’t open this file'}
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={busy || !f.valid}
+                          className="shrink-0 h-9 px-3 gap-1.5 hover:text-brand hover:border-brand/40"
+                          onClick={() => setPending({ entry: f, kind: 'file' })}
+                        >
+                          <Upload className="w-4 h-4" />
+                          Open
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </TabsContent>
+            </Tabs>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <AlertDialog open={pending !== null} onOpenChange={(o) => !o && setPending(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pending?.kind === 'file'
+                ? 'Open this file?'
+                : pending?.kind === 'undo'
+                  ? 'Undo your last change?'
+                  : `Go back to ${pending ? describeTime(pending.entry.timestamp) : ''}?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pending?.kind === 'file'
+                ? 'It will replace what you have now. Don’t worry, you can undo it.'
+                : 'Your things will look like they did before. Don’t worry, you can undo it.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void confirm()} data-testid="history-confirm">
+              {pending?.kind === 'file' ? 'Yes, open it' : pending?.kind === 'undo' ? 'Yes, undo' : 'Yes, go back'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

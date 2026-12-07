@@ -56,8 +56,29 @@ Everything older is deleted automatically, so the folder stays small
 (about 40 files at most). Only `clarity_*.json` files are ever removed;
 anything else you put here is left alone.
 
-**To undo a mistake:** open `exports/history/`, pick the file from just
-before the mistake, and load it with **Import**.
+**To undo a mistake:** click **History** in the header. It lists every
+version, newest first, with what changed ("Added 2 tasks"). Press **Undo** to
+go back one step, or **Go back** on any older version. Going back is saved as
+a new version too, so it can be undone the same way (the toast also has an
+**Undo** button).
+
+## History flyout
+
+| Tab | Shows | Button |
+|---|---|---|
+| **Changes** | Versions in `exports/` + `exports/history/`: *You made changes*, *You opened a file*, *You went back*; a **Copy saved** tag where you pressed Export | **Undo** (one step), **Go back** |
+| **Saved files** | Files in `imports/` | **Open** (same as Import) |
+
+Each backup records why it was saved in a `meta` field:
+
+```json
+"meta": { "reason": "edit" | "import" | "restore", "source": "file or version", "exports": ["<ISO time>"] }
+```
+
+Export doesn't change data, so it never makes a new version: the time is
+added to `exports` on the current one. Older files without `meta` show as
+*You made changes*. History needs the desktop app or the dev server (it
+reads the folders on disk); in a plain browser the flyout says so.
 
 ## imports/
 
@@ -69,8 +90,8 @@ In the desktop app, **Import** opens its file dialog here, and **Export**
 suggests saving here too (not in `exports/`, where autosave would move the
 file into `history/`).
 
-> Importing **replaces all** current data. The current data is still safe in
-> `exports/` and `exports/history/` if you need it back.
+> Importing **replaces all** current data. Your data from before is saved
+> first, so **History → Undo** brings it back.
 
 ## When autosave runs
 
@@ -99,5 +120,8 @@ To use different folders, set `CLARITY_BACKUP_DIR` (desktop app) or
 - `src/lib/autosave.ts`: watches for changes, sends the backup, tracks the status
 - `src/components/backup/AutosaveStatus.tsx`: the status label in the header
 - `src/lib/backupFileName.ts`: builds the file name
-- `desktop/autosave-writer.js`: writes the files and manages `history/`
+- `desktop/autosave-writer.js`: writes the files and manages `history/`;
+  `listHistory` / `readHistoryFile` feed the History flyout
   (used by both `vite.config.mts` and the desktop app)
+- `src/lib/history.ts`: loads the list, restores a version, describes changes
+- `src/components/backup/HistoryPanel.tsx`: the History flyout

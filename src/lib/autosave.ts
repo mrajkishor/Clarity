@@ -1,6 +1,7 @@
 import { useProductivityStore, STORE_VERSION } from '@/store/productivityStore';
 import type { BackupFile } from '@/lib/backup';
 import { backupFileName } from '@/lib/backupFileName';
+import type { HistoryListResult, HistoryFileResult } from '@/lib/history';
 
 /**
  * Autosave: shortly after every data change, writes one backup file (same
@@ -28,6 +29,9 @@ declare global {
       autosave: (fileName: string, json: string) => Promise<AutosaveResult>;
       /** Native open dialog in backupJson/imports; null if cancelled */
       openBackupFile?: () => Promise<{ name: string; content: string } | null>;
+      /** History flyout (see src/lib/history.ts) */
+      listHistory?: () => Promise<HistoryListResult>;
+      readHistoryFile?: (id: string) => Promise<HistoryFileResult>;
     };
   }
 }
@@ -77,7 +81,79 @@ async function writeBackup(fileName: string, json: string): Promise<AutosaveResu
   return res.json();
 }
 
+// ---- why a save happened (shown in the History flyout) ----
+
+export type SaveReason = 'edit' | 'import' | 'restore' | 'export';
+export interface SaveMeta {
+  reason: SaveReason;
+  /** Imported file name, or the version a restore came from */
+  source?: string;
+}
+
+// Set just before an import/restore changes the data; used by the next save
+let nextMeta: SaveMeta | null = null;
+
+export function tagNextSave(meta: SaveMeta): void {
+  nextMeta = meta;
+}
+
+export const autosaveAvailable = (): boolean => hasWriter();
+
 let started = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let lastSavedKey = '';
+let running: Promise<void> = Promise.resolve();
+
+/** Saves pending changes now (e.g. before an import replaces them). */
+export function flushAutosave(): Promise<void> {
+  if (!started || !hasWriter()) return Promise.resolve();
+  clearTimeout(timer);
+  running = running.then(() => flush(false));
+  return running;
+}
+
+/** Records an Export on the current version (saving pending changes first). */
+export function recordExport(): Promise<void> {
+  if (!started || !hasWriter()) return Promise.resolve();
+  clearTimeout(timer);
+  running = running.then(() => flush(false)).then(() => flush(true));
+  return running;
+}
+
+async function flush(exported: boolean): Promise<void> {
+  const snapshot = useProductivityStore.getState().getSnapshot();
+  // Switching tabs alone is not a data change
+  const key = JSON.stringify({
+    goals: snapshot.goals,
+    categories: snapshot.categories,
+    waves: snapshot.waves,
+    notes: snapshot.notes,
+  });
+  if (key === lastSavedKey && !exported) return;
+
+  const now = new Date();
+  const meta: SaveMeta = exported ? { reason: 'export' } : nextMeta ?? { reason: 'edit' };
+  if (!exported) nextMeta = null;
+  const backup: BackupFile = {
+    version: STORE_VERSION,
+    timestamp: now.toISOString(),
+    data: snapshot,
+    meta,
+  };
+
+  setStatus({ state: 'saving' });
+  try {
+    const result = await writeBackup(backupFileName(now), JSON.stringify(backup, null, 2));
+    if (result.ok) {
+      lastSavedKey = key;
+      setStatus({ state: 'saved', savedAt: result.savedAt ?? backup.timestamp, file: result.file });
+    } else {
+      setStatus({ state: 'error', error: result.error || 'Could not write the backup file' });
+    }
+  } catch (error) {
+    setStatus({ state: 'error', error: error instanceof Error ? error.message : 'Could not write the backup file' });
+  }
+}
 
 export function startAutosave(): void {
   if (started) return;
@@ -88,44 +164,11 @@ export function startAutosave(): void {
     return;
   }
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let lastSavedKey = '';
-
-  const flush = async () => {
-    const snapshot = useProductivityStore.getState().getSnapshot();
-    // Switching tabs alone is not a data change
-    const key = JSON.stringify({
-      goals: snapshot.goals,
-      categories: snapshot.categories,
-      waves: snapshot.waves,
-      notes: snapshot.notes,
-    });
-    if (key === lastSavedKey) return;
-
-    const now = new Date();
-    const backup: BackupFile = {
-      version: STORE_VERSION,
-      timestamp: now.toISOString(),
-      data: snapshot,
-    };
-
-    setStatus({ state: 'saving' });
-    try {
-      const result = await writeBackup(backupFileName(now), JSON.stringify(backup, null, 2));
-      if (result.ok) {
-        lastSavedKey = key;
-        setStatus({ state: 'saved', savedAt: result.savedAt ?? backup.timestamp, file: result.file });
-      } else {
-        setStatus({ state: 'error', error: result.error || 'Could not write the backup file' });
-      }
-    } catch (error) {
-      setStatus({ state: 'error', error: error instanceof Error ? error.message : 'Could not write the backup file' });
-    }
-  };
-
   const schedule = () => {
     clearTimeout(timer);
-    timer = setTimeout(flush, DEBOUNCE_MS);
+    timer = setTimeout(() => {
+      running = running.then(() => flush(false));
+    }, DEBOUNCE_MS);
   };
 
   useProductivityStore.subscribe(schedule);

@@ -8,6 +8,12 @@
 // <backupDir>/imports/                                  files to import by hand
 //
 // A save whose data equals the latest backup is skipped (no duplicates in history).
+//
+// Each backup may carry meta: { reason, source?, exports? } so the History
+// flyout can show why it was saved:
+//   reason  "edit" | "import" | "restore"
+//   source  the imported file name, or the version a restore came from
+//   exports timestamps of Exports taken while this version was the latest
 const fs = require("fs");
 const path = require("path");
 
@@ -60,6 +66,13 @@ function writeAutosave(backupDir, fileName, json) {
     return { ok: false, error: "Not a Clarity backup" };
   }
 
+  // An Export doesn't change data: it is recorded on the version it exported
+  const exported = parsed.meta?.reason === "export";
+  if (exported) {
+    parsed.meta = { ...parsed.meta, reason: "edit", exports: [parsed.timestamp] };
+    json = JSON.stringify(parsed, null, 2);
+  }
+
   const exportsDir = path.join(backupDir, "exports");
   const historyDir = path.join(exportsDir, "history");
   fs.mkdirSync(historyDir, { recursive: true });
@@ -69,13 +82,16 @@ function writeAutosave(backupDir, fileName, json) {
   // (e.g. the save that runs every time the app starts)
   const latest = latestBackup(exportsDir);
   if (latest && sameData(latest.backup.data, parsed.data)) {
+    if (exported) {
+      const meta = latest.backup.meta || { reason: "edit" };
+      latest.backup.meta = { ...meta, exports: [...(meta.exports || []), parsed.timestamp] };
+      writeAtomic(latest.file, JSON.stringify(latest.backup, null, 2));
+    }
     return { ok: true, skipped: true, file: latest.file, savedAt: latest.backup.timestamp };
   }
 
   const target = path.join(exportsDir, fileName);
-  const tmp = `${target}.tmp`;
-  fs.writeFileSync(tmp, json, "utf8");
-  fs.renameSync(tmp, target);
+  writeAtomic(target, json);
 
   // Move the previous latest backup(s) into history
   for (const name of fs.readdirSync(exportsDir)) {
@@ -102,10 +118,81 @@ function latestBackup(exportsDir) {
   }
 }
 
+function writeAtomic(file, text) {
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, text, "utf8");
+  fs.renameSync(tmp, file);
+}
+
+// ---- reading, for the History flyout ----
+
+const FOLDERS = { exports: "exports", history: "exports/history", imports: "imports" };
+
+// Small numbers that describe a backup, so the flyout can show what changed
+function summarize(data) {
+  const categories = Array.isArray(data?.categories) ? data.categories : [];
+  const tasks = categories.flatMap((c) => (Array.isArray(c?.subCategories) ? c.subCategories : []));
+  return {
+    goals: Array.isArray(data?.goals) ? data.goals.length : 0,
+    categories: categories.length,
+    tasks: tasks.length,
+    done: tasks.filter((t) => t?.status === "done").length,
+    waves: Array.isArray(data?.waves) ? data.waves.length : 0,
+    notes: typeof data?.notes === "string" ? data.notes.replace(/<[^>]*>/g, "").trim().length : 0,
+  };
+}
+
+function readEntry(backupDir, folder, name) {
+  const file = path.join(backupDir, FOLDERS[folder], name);
+  let backup = null;
+  try {
+    backup = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    // unreadable: still listed, but can't be restored
+  }
+  const valid = typeof backup?.version === "number" && backup?.data && typeof backup.data === "object";
+  return {
+    id: `${folder}/${name}`,
+    folder,
+    name,
+    timestamp: (valid && backup.timestamp) || fs.statSync(file).mtime.toISOString(),
+    valid: Boolean(valid),
+    reason: valid ? backup.meta?.reason || "edit" : undefined,
+    source: valid ? backup.meta?.source : undefined,
+    exports: valid ? backup.meta?.exports || [] : [],
+    summary: valid ? summarize(backup.data) : undefined,
+  };
+}
+
+// Versions (latest first) and the files waiting in imports/
+function listHistory(backupDir) {
+  const list = (folder, filter) => {
+    const dir = path.join(backupDir, FOLDERS[folder]);
+    if (!fs.existsSync(dir)) return [];
+    return fs
+      .readdirSync(dir)
+      .filter(filter)
+      .map((name) => readEntry(backupDir, folder, name));
+  };
+  const byTime = (a, b) => b.timestamp.localeCompare(a.timestamp);
+  const versions = [...list("exports", (n) => stampOf(n)), ...list("history", (n) => stampOf(n))].sort(byTime);
+  const imports = list("imports", (n) => n.toLowerCase().endsWith(".json")).sort(byTime);
+  return { ok: true, versions, imports };
+}
+
+// Reads one listed file; the id must name a file in one of the three folders
+function readHistoryFile(backupDir, id) {
+  const m = /^(exports|history|imports)\/([^/\\]+\.json)$/i.exec(String(id));
+  if (!m || m[2].startsWith(".")) return { ok: false, error: "Unknown file" };
+  const file = path.join(backupDir, FOLDERS[m[1]], m[2]);
+  if (!fs.existsSync(file)) return { ok: false, error: "File not found" };
+  return { ok: true, name: m[2], content: fs.readFileSync(file, "utf8") };
+}
+
 // The open tab is not data, so ignore it when comparing
 function sameData(a, b) {
   const strip = (d) => JSON.stringify({ ...d, activeTab: undefined });
   return strip(a) === strip(b);
 }
 
-module.exports = { writeAutosave, pruneHistory, BACKUP_FILE_PATTERN, HISTORY_KEEP_LATEST, HISTORY_KEEP_DAYS };
+module.exports = { writeAutosave, pruneHistory, listHistory, readHistoryFile, BACKUP_FILE_PATTERN, HISTORY_KEEP_LATEST, HISTORY_KEEP_DAYS };

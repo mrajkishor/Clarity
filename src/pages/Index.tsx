@@ -9,6 +9,7 @@ import { Notepad } from '@/components/notes/Notepad';
 import { Analytics } from '@/components/analytics/Analytics';
 import { BackupControls } from '@/components/backup/BackupControls';
 import { AutosaveStatus } from '@/components/backup/AutosaveStatus';
+import { HistoryPanel } from '@/components/backup/HistoryPanel';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -46,6 +47,7 @@ function ProductivityApp() {
             <div className="flex items-center gap-1 sm:gap-2">
               <AutosaveStatus />
               <BackupControls />
+              <HistoryPanel />
               <ThemeToggle />
               <Button 
                 variant="ghost" 
