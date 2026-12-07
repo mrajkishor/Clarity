@@ -1,13 +1,52 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { createRequire } from "module";
 import { viteSingleFile } from "vite-plugin-singlefile";
+
+// Shared with the Electron app (CommonJS)
+const { writeAutosave } = createRequire(import.meta.url)("./desktop/autosave-writer.js");
+
+// Autosave folder (see desktop/autosave-writer.js for the layout).
+// Override it with the CLARITY_BACKUP_DIR environment variable.
+const BACKUP_DIR = process.env.CLARITY_BACKUP_DIR || path.resolve("./backupJson");
+
+function clarityAutosave(): Plugin {
+  return {
+    name: "clarity-autosave",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use("/__clarity/autosave", (req, res) => {
+        if (req.method !== "POST") {
+          res.statusCode = 405;
+          res.end();
+          return;
+        }
+        let body = "";
+        req.on("data", (chunk) => (body += chunk));
+        req.on("end", () => {
+          let result;
+          try {
+            const { fileName, json } = JSON.parse(body);
+            result = writeAutosave(BACKUP_DIR, fileName, json);
+          } catch (error) {
+            result = { ok: false, error: error instanceof Error ? error.message : "Write failed" };
+          }
+          res.statusCode = result.ok ? 200 : 400;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify(result));
+        });
+      });
+    },
+  };
+}
 
 export default defineConfig({
   base: "./",
   plugins: [
     react(),
     viteSingleFile(), // THIS IS THE KEY. Creating single file to ease asset loading in React Native WebView. By default it was required to load via server. Now direct index.html file can be loaded to browser with iife scripts/styles.
+    clarityAutosave(),
   ],
   resolve: {
     alias: {
