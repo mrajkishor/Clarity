@@ -18,6 +18,8 @@
     },
     "files": [
       "main.js",
+      "preload.js",
+      "autosave-writer.js",
       "package.json",
       "node_modules/**/*",
       {

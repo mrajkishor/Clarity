@@ -1,0 +1,93 @@
+import { useProductivityStore, STORE_VERSION } from '@/store/productivityStore';
+import type { BackupFile } from '@/lib/backup';
+import { backupFileName } from '@/lib/backupFileName';
+
+/**
+ * Autosave: shortly after every data change, writes one backup file (same
+ * format as Export) to backupJson/exports, replacing the previous one.
+ *
+ * - Desktop (Electron): written by the main process via desktop/preload.js.
+ * - Dev server (`npm run dev`): written by the Vite middleware in vite.config.mts.
+ * - Anywhere else (plain browser, Android WebView): does nothing.
+ */
+
+export interface AutosaveResult {
+  ok: boolean;
+  file?: string;
+  error?: string;
+}
+
+declare global {
+  interface Window {
+    clarityDesktop?: {
+      autosave: (fileName: string, json: string) => Promise<AutosaveResult>;
+    };
+  }
+}
+
+const DEBOUNCE_MS = 1500;
+export const AUTOSAVE_ENDPOINT = '/__clarity/autosave';
+
+async function writeBackup(fileName: string, json: string): Promise<AutosaveResult | null> {
+  if (window.clarityDesktop?.autosave) {
+    return window.clarityDesktop.autosave(fileName, json);
+  }
+  if (import.meta.env.DEV) {
+    const res = await fetch(AUTOSAVE_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName, json }),
+    });
+    return res.json();
+  }
+  return null;
+}
+
+let started = false;
+
+export function startAutosave(): void {
+  if (started) return;
+  started = true;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let lastSavedKey = '';
+
+  const flush = async () => {
+    const snapshot = useProductivityStore.getState().getSnapshot();
+    // Switching tabs alone is not a data change
+    const key = JSON.stringify({
+      goals: snapshot.goals,
+      categories: snapshot.categories,
+      waves: snapshot.waves,
+      notes: snapshot.notes,
+    });
+    if (key === lastSavedKey) return;
+
+    const now = new Date();
+    const backup: BackupFile = {
+      version: STORE_VERSION,
+      timestamp: now.toISOString(),
+      data: snapshot,
+    };
+
+    try {
+      const result = await writeBackup(backupFileName(now), JSON.stringify(backup, null, 2));
+      if (result?.ok) {
+        lastSavedKey = key;
+      } else if (result) {
+        console.warn('[autosave] failed:', result.error);
+      }
+    } catch (error) {
+      console.warn('[autosave] failed:', error);
+    }
+  };
+
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(flush, DEBOUNCE_MS);
+  };
+
+  useProductivityStore.subscribe(schedule);
+  // Save once on startup so exports always holds the current data
+  schedule();
+}

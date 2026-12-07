@@ -1,5 +1,6 @@
 import { ProductivityState } from '@/types/productivity';
 import { useProductivityStore, STORE_VERSION } from '@/store/productivityStore';
+import { backupFileName } from '@/lib/backupFileName';
 
 // Backup file structure
 export interface BackupFile {
@@ -132,9 +133,7 @@ export function exportBackup(): void {
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
 
-  // Format date for filename
-  const date = new Date().toISOString().split('T')[0];
-  const filename = `rolling-waves-backup-${date}.json`;
+  const filename = backupFileName();
 
   // Create download link and trigger
   const link = document.createElement('a');
