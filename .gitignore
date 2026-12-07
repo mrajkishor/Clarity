@@ -27,3 +27,4 @@ dist-ssr
 # Clarity autosave output (personal data, rewritten on every change)
 backupJson/exports/*.json
 backupJson/exports/history/
+backupJson-dev/

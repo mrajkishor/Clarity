@@ -4,16 +4,21 @@ import { backupFileName } from '@/lib/backupFileName';
 
 /**
  * Autosave: shortly after every data change, writes one backup file (same
- * format as Export) to backupJson/exports, replacing the previous one.
+ * format as Export) to <backup dir>/exports, moving the previous one to
+ * exports/history. See backupJson/README.md.
  *
- * - Desktop (Electron): written by the main process via desktop/preload.js.
- * - Dev server (`npm run dev`): written by the Vite middleware in vite.config.mts.
- * - Anywhere else (plain browser, Android WebView): does nothing.
+ * - Desktop (Electron): written by the main process via desktop/preload.js,
+ *   into backupJson/.
+ * - Dev server (`npm run dev`): written by the Vite middleware in
+ *   vite.config.mts, into backupJson-dev/ (its data is separate).
+ * - Anywhere else (plain browser, Android WebView): off.
  */
 
 export interface AutosaveResult {
   ok: boolean;
+  skipped?: boolean;
   file?: string;
+  savedAt?: string;
   error?: string;
 }
 
@@ -25,22 +30,49 @@ declare global {
   }
 }
 
+// ---- status, for the header label ----
+
+export type AutosaveStatus =
+  | { state: 'starting' }
+  | { state: 'saving' }
+  | { state: 'saved'; savedAt: string; file?: string }
+  | { state: 'off' }
+  | { state: 'error'; error: string };
+
+let status: AutosaveStatus = { state: 'starting' };
+const listeners = new Set<() => void>();
+
+function setStatus(next: AutosaveStatus) {
+  status = next;
+  listeners.forEach((l) => l());
+}
+
+export function getAutosaveStatus(): AutosaveStatus {
+  return status;
+}
+
+export function subscribeAutosaveStatus(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+// ---- writing ----
+
 const DEBOUNCE_MS = 1500;
 export const AUTOSAVE_ENDPOINT = '/__clarity/autosave';
 
-async function writeBackup(fileName: string, json: string): Promise<AutosaveResult | null> {
+const hasWriter = () => Boolean(window.clarityDesktop?.autosave) || import.meta.env.DEV;
+
+async function writeBackup(fileName: string, json: string): Promise<AutosaveResult> {
   if (window.clarityDesktop?.autosave) {
     return window.clarityDesktop.autosave(fileName, json);
   }
-  if (import.meta.env.DEV) {
-    const res = await fetch(AUTOSAVE_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fileName, json }),
-    });
-    return res.json();
-  }
-  return null;
+  const res = await fetch(AUTOSAVE_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fileName, json }),
+  });
+  return res.json();
 }
 
 let started = false;
@@ -48,6 +80,11 @@ let started = false;
 export function startAutosave(): void {
   if (started) return;
   started = true;
+
+  if (!hasWriter()) {
+    setStatus({ state: 'off' });
+    return;
+  }
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let lastSavedKey = '';
@@ -70,15 +107,17 @@ export function startAutosave(): void {
       data: snapshot,
     };
 
+    setStatus({ state: 'saving' });
     try {
       const result = await writeBackup(backupFileName(now), JSON.stringify(backup, null, 2));
-      if (result?.ok) {
+      if (result.ok) {
         lastSavedKey = key;
-      } else if (result) {
-        console.warn('[autosave] failed:', result.error);
+        setStatus({ state: 'saved', savedAt: result.savedAt ?? backup.timestamp, file: result.file });
+      } else {
+        setStatus({ state: 'error', error: result.error || 'Could not write the backup file' });
       }
     } catch (error) {
-      console.warn('[autosave] failed:', error);
+      setStatus({ state: 'error', error: error instanceof Error ? error.message : 'Could not write the backup file' });
     }
   };
 
@@ -88,6 +127,6 @@ export function startAutosave(): void {
   };
 
   useProductivityStore.subscribe(schedule);
-  // Save once on startup so exports always holds the current data
+  // Check once on startup; the writer skips it if nothing changed
   schedule();
 }

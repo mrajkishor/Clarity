@@ -6,6 +6,8 @@
 //     the last HISTORY_KEEP_LATEST saves, plus the newest save of each of
 //     the last HISTORY_KEEP_DAYS days
 // <backupDir>/imports/                                  files to import by hand
+//
+// A save whose data equals the latest backup is skipped (no duplicates in history).
 const fs = require("fs");
 const path = require("path");
 
@@ -63,6 +65,13 @@ function writeAutosave(backupDir, fileName, json) {
   fs.mkdirSync(historyDir, { recursive: true });
   fs.mkdirSync(path.join(backupDir, "imports"), { recursive: true });
 
+  // Skip the write if the data equals the current latest backup
+  // (e.g. the save that runs every time the app starts)
+  const latest = latestBackup(exportsDir);
+  if (latest && sameData(latest.backup.data, parsed.data)) {
+    return { ok: true, skipped: true, file: latest.file, savedAt: latest.backup.timestamp };
+  }
+
   const target = path.join(exportsDir, fileName);
   const tmp = `${target}.tmp`;
   fs.writeFileSync(tmp, json, "utf8");
@@ -76,7 +85,27 @@ function writeAutosave(backupDir, fileName, json) {
   }
   pruneHistory(historyDir);
 
-  return { ok: true, file: target };
+  return { ok: true, file: target, savedAt: parsed.timestamp };
+}
+
+function latestBackup(exportsDir) {
+  const name = fs
+    .readdirSync(exportsDir)
+    .filter((n) => stampOf(n))
+    .sort((a, b) => stampOf(b).localeCompare(stampOf(a)))[0];
+  if (!name) return null;
+  const file = path.join(exportsDir, name);
+  try {
+    return { file, backup: JSON.parse(fs.readFileSync(file, "utf8")) };
+  } catch {
+    return null; // unreadable file: write a fresh backup
+  }
+}
+
+// The open tab is not data, so ignore it when comparing
+function sameData(a, b) {
+  const strip = (d) => JSON.stringify({ ...d, activeTab: undefined });
+  return strip(a) === strip(b);
 }
 
 module.exports = { writeAutosave, pruneHistory, BACKUP_FILE_PATTERN, HISTORY_KEEP_LATEST, HISTORY_KEEP_DAYS };
