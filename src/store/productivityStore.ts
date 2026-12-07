@@ -31,6 +31,13 @@ export function computeWaveStatus(wave: Wave): WaveStatus {
   return 'planned';
 }
 
+// Categories named "Ritual" / "Rituals" are auto-attached to every new wave.
+// Names are rich text, so strip tags before comparing.
+export function isRitualCategory(category: Category): boolean {
+  const name = category.name.replace(/<[^>]*>/g, '').trim().toLowerCase();
+  return name === 'ritual' || name === 'rituals';
+}
+
 // Helper to validate wave date overlap
 export function validateWaveDates(
   waves: Wave[],
@@ -342,13 +349,39 @@ export const useProductivityStore = create<ProductivityStore>()(
           return { success: false, error: validation.error };
         }
 
+        const dataMode: Wave['dataMode'] =
+          computeWaveStatus({ ...wave, id: '', isExpanded: true, dataMode: 'reference', subCategoryRefs: [], subCategorySnapshots: [] }) === 'in-progress'
+            ? 'reference'
+            : 'snapshot';
+
+        // Every new wave starts with all Ritual tasks attached
+        const ritualCategories = state.categories.filter(isRitualCategory);
+        const ritualRefs: WaveSubCategoryRef[] = ritualCategories.flatMap((cat) =>
+          cat.subCategories.map((sub) => ({ subCategoryId: sub.id, categoryId: cat.id }))
+        );
+        const ritualSnapshots: SubCategorySnapshot[] = ritualCategories.flatMap((cat) =>
+          cat.subCategories.map((sub) => ({
+            id: sub.id,
+            title: sub.title,
+            comments: sub.comments,
+            status: sub.status,
+            completion: sub.completion,
+            importance: sub.importance,
+            isHighlighted: sub.isHighlighted,
+            completedAt: sub.completedAt,
+            categoryId: cat.id,
+            categoryName: cat.name,
+            categoryColor: cat.color,
+          }))
+        );
+
         const newWave: Wave = {
           id: generateId(),
           ...wave,
           isExpanded: true,
-          dataMode: computeWaveStatus({ ...wave, id: '', isExpanded: true, dataMode: 'reference', subCategoryRefs: [], subCategorySnapshots: [] }) === 'in-progress' ? 'reference' : 'snapshot',
-          subCategoryRefs: [],
-          subCategorySnapshots: [],
+          dataMode,
+          subCategoryRefs: dataMode === 'reference' ? ritualRefs : [],
+          subCategorySnapshots: dataMode === 'snapshot' ? ritualSnapshots : [],
         };
 
         set((state) => ({
