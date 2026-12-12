@@ -85,8 +85,11 @@ reads the folders on disk); in a plain browser the flyout says so.
 ## imports/
 
 Your own place for backups you want to import later, such as the starter
-`clarity_defaults_*.json`. The app never reads or changes this folder on its
-own; importing is always manual, with a confirmation.
+`clarity_defaults_*.json`. The app never imports from here or deletes anything
+on its own; importing is always manual, with a confirmation.
+
+The web app (`npm run dev`) also puts a copy of every **Export** here, next to
+the normal download, so it is listed under **Saved files**.
 
 In the desktop app, **Import** opens its file dialog here, and **Export**
 suggests saving here too (not in `exports/`, where autosave would move the

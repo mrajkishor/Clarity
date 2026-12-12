@@ -120,9 +120,11 @@ export function validateBackup(backup: unknown): ValidationResult {
 }
 
 /**
- * Exports the current state as a downloadable JSON file
+ * Exports the current state as a downloadable JSON file. In the web app a copy
+ * also goes to the imports folder (History, Saved files); resolves to true when
+ * that copy was written.
  */
-export function exportBackup(): void {
+export async function exportBackup(): Promise<boolean> {
   const store = useProductivityStore.getState();
   const snapshot = store.getSnapshot();
 
@@ -151,6 +153,24 @@ export function exportBackup(): void {
 
   // Mark the export on the current version in History
   void recordExport();
+
+  return saveCopy(filename, json);
+}
+
+// Only the dev server has a folder to copy to. The desktop app's save dialog
+// already starts in imports.
+async function saveCopy(fileName: string, json: string): Promise<boolean> {
+  if (!import.meta.env.DEV || window.clarityDesktop) return false;
+  try {
+    const res = await fetch('/__clarity/saved', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName, json }),
+    });
+    return Boolean((await res.json()).ok);
+  } catch {
+    return false; // the download still happened
+  }
 }
 
 /**

@@ -101,7 +101,7 @@ Older photos are thrown away. To keep what you have now for ever, press **Export
 
 ### What is "Saved files"?
 
-Backup files that **you** put in the `imports` folder. Clarity never throws them away. Press **Open** to use one.
+Backup files **you** exported or put in the `imports` folder. Clarity never throws them away. Press **Open** to use one.
 
 You do not have to use this tab. The **Import** button can open the same files.
 
@@ -126,7 +126,7 @@ Done.
 
 ### Does Export write over my old file?
 
-**No.** Each **Export** makes a new file, with the date and time in its name. The web app puts it in **Downloads**, so it shows under **Saved files** only if you move it into the `imports` folder. The desktop app offers the `imports` folder.
+**No.** Each **Export** makes a new file, with the date and time in its name. The web app puts it in **Downloads** and keeps a copy under **Saved files**. The desktop app offers the `imports` folder, so save it there to see it under **Saved files**.
 
 ### Which file do I take?
 
@@ -176,9 +176,9 @@ The names can fool you, so look here:
 | --- | --- | --- |
 | `exports` | The newest photo | Clarity, by itself |
 | `exports\history` | Older photos | Clarity, by itself |
-| `imports` | Files you want to keep | **You** |
+| `imports` | Files you want to keep | **You**, with **Export** or by copying |
 
-The **Export** button does **not** use the `exports` folder. The desktop app offers `imports`; the web app downloads to **Downloads**.
+The **Export** button does **not** use the `exports` folder. The desktop app offers `imports`; the web app downloads to **Downloads** and also puts a copy in `imports`.
 
 ### Can I move or rename files in `exports`?
 
