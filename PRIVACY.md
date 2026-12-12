@@ -2,7 +2,7 @@
 
 _Last updated: 12 December 2026_
 
-Clarity is a planning app that runs on your own device. It has no accounts, no ads, no analytics and no server of its own. The developer does not receive your data.
+Clarity (listed in the Microsoft Store as Clarity Waves) is a planning app that runs on your own device. It has no accounts, no ads, no analytics and no server of its own. The developer does not receive your data.
 
 ## What is stored, and where
 
