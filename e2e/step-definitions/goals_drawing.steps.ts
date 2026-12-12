@@ -149,4 +149,7 @@ Then('the drawing of goal {int} should be back inside its card', async function 
   const box = (await board(this, n).boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(card.x);
   expect(box.width).toBeLessThanOrEqual(card.width);
+  // A card that can scroll may be left scrolled after full screen, hiding part
+  // of the board. overflow: hidden still allows that; clip does not
+  await expect(goal(this, n)).toHaveCSS("overflow", "clip");
 });
