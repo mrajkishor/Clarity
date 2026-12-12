@@ -42,8 +42,8 @@ Clarity is now available as a native **Windows desktop application**.
 
 ### Download
 
-- **Version:** 1.3.0  
-- **Windows Installer (.exe): Download [here](https://github.com/mrajkishor/Clarity/releases/download/v1.3.0/Clarity.Setup.1.3.0.exe)**
+- **Version:** 1.3.1  
+- **Windows Installer (.exe): Download [here](https://github.com/mrajkishor/Clarity/releases/download/v1.3.1/Clarity.Setup.1.3.1.exe)**
 - **[Preview](https://github.com/mrajkishor/Clarity/blob/main/ad/Clarity.mp4 )** 
 
 
