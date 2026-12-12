@@ -31,6 +31,15 @@ jobs:
           npm ci
           npx electron-builder --win --publish never
 
+      - name: Install it and check the installed app
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem desktop/release/*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs\*\Clarity.exe" | Select-Object -First 1
+          if (-not $exe) { throw 'Clarity.exe was not installed' }
+          node e2e/smoke-installed.cjs $exe.FullName
+
       - name: Attach it to a draft release
         shell: bash
         env:
