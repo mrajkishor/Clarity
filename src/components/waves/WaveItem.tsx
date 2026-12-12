@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { Trash2, Calendar, Lock, Unlock } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Trash2, Calendar, Lock, Unlock, LayoutGrid, List } from 'lucide-react';
 import { Wave } from '@/types/productivity';
-import { useProductivity } from '@/store/productivityStore';
+import { useProductivity, validateWaveDates } from '@/store/productivityStore';
 import { computeWaveStatus } from '@/store/productivityStore';
 import { TreeNode } from '@/components/ui/TreeNode';
 import { EditableText } from '@/components/ui/EditableText';
-import { RichTextEditor } from '@/components/ui/RichTextEditor';
+import { EditableRichText } from './EditableRichText';
+import { WaveTaskTile } from './WaveTaskTile';
 import { WaveSubCategoryRef } from './WaveSubCategoryRef';
 import { WaveSubCategorySnapshot } from './WaveSubCategorySnapshot';
 import { SubCategorySelector } from './SubCategorySelector';
@@ -15,7 +16,17 @@ import { Input } from '@/components/ui/input';
 import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+
+type TaskView = 'list' | 'tiles';
+const TASK_VIEW_KEY = 'clarity-wave-items-view'; // one entry per wave
+const TASK_VIEWS: { value: TaskView; label: string; Icon: typeof List }[] = [
+  { value: 'list', label: 'List', Icon: List },
+  { value: 'tiles', label: 'Tiles', Icon: LayoutGrid },
+];
+
+const plainText = (html: string) => new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
 
 interface WaveItemProps {
   wave: Wave;
@@ -34,16 +45,66 @@ const statusLabels = {
 };
 
 export function WaveItem({ wave }: WaveItemProps) {
-  const { dispatch } = useProductivity();
+  const { state, dispatch, getSubCategory, getCategory } = useProductivity();
   const { toast } = useToast();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const status = computeWaveStatus(wave);
 
+  // How the tasks of this wave are laid out; remembered for the session
+  const [taskView, setTaskView] = useState<TaskView>(() => {
+    try {
+      const saved = sessionStorage.getItem(`${TASK_VIEW_KEY}:${wave.id}`);
+      return saved === 'tiles' ? 'tiles' : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(`${TASK_VIEW_KEY}:${wave.id}`, taskView);
+    } catch {
+      /* keep it in memory only */
+    }
+  }, [taskView, wave.id]);
+  // The task whose tile was opened; its full item shows in a side panel
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const openRef = wave.dataMode === 'reference' ? wave.subCategoryRefs.find((r) => r.subCategoryId === openTaskId) : undefined;
+  const openSnapshot = wave.dataMode === 'snapshot' ? wave.subCategorySnapshots.find((s) => s.id === openTaskId) : undefined;
+  const openSub = openRef ? getSubCategory(openRef.categoryId, openRef.subCategoryId) : undefined;
+  // Empty when the open task was removed, which closes the panel
+  const openTitle = openSub ? plainText(openSub.title) : openSnapshot ? plainText(openSnapshot.title) : null;
+
   const handleUpdateDates = (field: 'startDate' | 'endDate', value: string) => {
+    if (!value) return; // the date picker was cleared; keep the old date
+    const updates: Partial<Wave> = { [field]: value };
+
+    // When the start moves, keep the range valid instead of failing on a
+    // half-edited range: keep the wave's length if that fits, otherwise end it
+    // the day before the next wave starts (e.g. today to Dec 14 before a Dec 15 wave).
+    if (field === 'startDate') {
+      const day = (iso: string) => {
+        const [y, m, d] = iso.split('-').map(Number);
+        return Date.UTC(y, m - 1, d);
+      };
+      const iso = (ms: number) => new Date(ms).toISOString().split('T')[0];
+      const others = state.waves.filter((w) => w.id !== wave.id);
+      const fits = (start: string, end: string) => validateWaveDates(others, start, end).valid;
+
+      if (value > wave.endDate || !fits(value, wave.endDate)) {
+        const length = Math.max(0, (day(wave.endDate) - day(wave.startDate)) / 86400000);
+        const sameLength = iso(day(value) + length * 86400000);
+        const nextStart = others.map((w) => w.startDate).filter((d) => d > value).sort()[0];
+        const beforeNext = nextStart ? iso(day(nextStart) - 86400000) : undefined;
+
+        if (fits(value, sameLength)) updates.endDate = sameLength;
+        else if (beforeNext && beforeNext >= value && fits(value, beforeNext)) updates.endDate = beforeNext;
+      }
+    }
+
     const result = dispatch({
       type: 'UPDATE_WAVE',
-      payload: { id: wave.id, updates: { [field]: value } },
+      payload: { id: wave.id, updates },
     }) as { success: boolean; error?: string } | undefined;
 
     if (result && !result.success && result.error) {
@@ -139,7 +200,7 @@ export function WaveItem({ wave }: WaveItemProps) {
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-2 sm:gap-4 p-2.5 sm:p-3 bg-secondary/30 rounded-lg">
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <Calendar className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-              <span className="text-xs sm:text-sm text-muted-foreground">Start:</span>
+              <span className="text-xs sm:text-sm text-muted-foreground w-9 sm:w-auto">Start:</span>
               <Input
                 type="date"
                 value={wave.startDate}
@@ -149,7 +210,7 @@ export function WaveItem({ wave }: WaveItemProps) {
               />
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto pl-6 sm:pl-0">
-              <span className="text-xs sm:text-sm text-muted-foreground">End:</span>
+              <span className="text-xs sm:text-sm text-muted-foreground w-9 sm:w-auto">End:</span>
               <Input
                 type="date"
                 value={wave.endDate}
@@ -163,10 +224,9 @@ export function WaveItem({ wave }: WaveItemProps) {
           {/* Wave metadata - stack on mobile */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div className="bg-secondary/30 rounded-lg p-2.5 sm:p-3">
-              <label className="text-[10px] sm:text-xs text-muted-foreground block mb-1.5 sm:mb-2">
-                Major Goals
-              </label>
-              <RichTextEditor
+              <EditableRichText
+                label="Major Goals"
+                testId="wave-major-goals"
                 value={wave.majorGoals}
                 onChange={(majorGoals) =>
                   dispatch({
@@ -180,10 +240,9 @@ export function WaveItem({ wave }: WaveItemProps) {
             </div>
 
             <div className="bg-secondary/30 rounded-lg p-2.5 sm:p-3">
-              <label className="text-[10px] sm:text-xs text-muted-foreground block mb-1.5 sm:mb-2">
-                Retrospective
-              </label>
-              <RichTextEditor
+              <EditableRichText
+                label="Retrospective"
+                testId="wave-retrospective"
                 value={wave.retrospective}
                 onChange={(retrospective) =>
                   dispatch({
@@ -208,12 +267,36 @@ export function WaveItem({ wave }: WaveItemProps) {
                   </span>
                 )}
               </h4>
-              {isEditable && (
-                <SubCategorySelector
-                  waveId={wave.id}
-                  existingRefs={wave.subCategoryRefs.map((r) => r.subCategoryId)}
-                />
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  className="inline-flex shrink-0 rounded-lg border border-border bg-card/80 p-0.5"
+                  role="group"
+                  aria-label="Task layout"
+                >
+                  {TASK_VIEWS.map(({ value, label, Icon }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setTaskView(value)}
+                      aria-pressed={taskView === value}
+                      data-testid={`task-view-${value}`}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 h-8 sm:h-7 px-2.5 rounded-md text-xs sm:text-sm font-medium transition-colors touch-manipulation',
+                        taskView === value ? 'bg-brand text-brand-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {isEditable && (
+                  <SubCategorySelector
+                    waveId={wave.id}
+                    existingRefs={wave.subCategoryRefs.map((r) => r.subCategoryId)}
+                  />
+                )}
+              </div>
             </div>
 
             {wave.dataMode === 'reference' ? (
@@ -223,14 +306,31 @@ export function WaveItem({ wave }: WaveItemProps) {
                   No tasks added yet. Select tasks from Task Manager.
                 </div>
               ) : (
-                <div className="grid gap-2 sm:gap-3">
-                  {wave.subCategoryRefs.map((ref) => (
-                    <WaveSubCategoryRef
-                      key={ref.subCategoryId}
-                      waveId={wave.id}
-                      reference={ref}
-                    />
-                  ))}
+                <div
+                  className={cn('grid gap-2 sm:gap-3', taskView === 'tiles' && 'sm:grid-cols-2 xl:grid-cols-3')}
+                  data-testid="wave-tasks"
+                  data-view={taskView}
+                >
+                  {wave.subCategoryRefs.map((ref) => {
+                    const sub = getSubCategory(ref.categoryId, ref.subCategoryId);
+                    const cat = getCategory(ref.categoryId);
+                    const full = (
+                      <WaveSubCategoryRef key={ref.subCategoryId} waveId={wave.id} reference={ref} />
+                    );
+                    if (taskView === 'list' || !sub || !cat) return full;
+                    return (
+                      <WaveTaskTile
+                        key={ref.subCategoryId}
+                        title={plainText(sub.title)}
+                        categoryName={plainText(cat.name)}
+                        color={cat.color}
+                        status={sub.status}
+                        importance={sub.importance}
+                        completion={sub.completion}
+                        onOpen={() => setOpenTaskId(ref.subCategoryId)}
+                      />
+                    );
+                  })}
                 </div>
               )
             ) : (
@@ -240,19 +340,56 @@ export function WaveItem({ wave }: WaveItemProps) {
                   No tasks in this wave.
                 </div>
               ) : (
-                <div className="grid gap-2 sm:gap-3">
-                  {wave.subCategorySnapshots.map((snapshot) => (
-                    <WaveSubCategorySnapshot
-                      key={snapshot.id}
-                      snapshot={snapshot}
-                    />
-                  ))}
+                <div
+                  className={cn('grid gap-2 sm:gap-3', taskView === 'tiles' && 'sm:grid-cols-2 xl:grid-cols-3')}
+                  data-testid="wave-tasks"
+                  data-view={taskView}
+                >
+                  {wave.subCategorySnapshots.map((snapshot) => {
+                    const full = <WaveSubCategorySnapshot key={snapshot.id} snapshot={snapshot} />;
+                    if (taskView === 'list') return full;
+                    return (
+                      <WaveTaskTile
+                        key={snapshot.id}
+                        title={plainText(snapshot.title)}
+                        categoryName={plainText(snapshot.categoryName)}
+                        color={snapshot.categoryColor}
+                        status={snapshot.status}
+                        importance={snapshot.importance}
+                        completion={snapshot.completion}
+                        readonly
+                        onOpen={() => setOpenTaskId(snapshot.id)}
+                      />
+                    );
+                  })}
                 </div>
               )
             )}
           </div>
         </div>
       </TreeNode>
+
+      <Sheet open={openTitle !== null} onOpenChange={(open) => !open && setOpenTaskId(null)}>
+        <SheetContent
+          side="right"
+          className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl"
+          data-testid="wave-task-panel"
+          // Keep focus on the panel itself, so opening it doesn't highlight a control
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
+          }}
+        >
+          <SheetHeader className="space-y-0.5 border-b border-border px-4 py-3 pr-12 text-left sm:px-6">
+            <SheetTitle className="font-serif text-lg font-medium break-words">{openTitle}</SheetTitle>
+            <SheetDescription className="text-xs">{wave.name || 'Unnamed wave'}</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-6 text-base">
+            {openRef && <WaveSubCategoryRef waveId={wave.id} reference={openRef} />}
+            {openSnapshot && <WaveSubCategorySnapshot snapshot={openSnapshot} />}
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <DeleteConfirmDialog
         open={showDeleteConfirm}

@@ -6,6 +6,7 @@
 export interface Goal {
   id: string;
   content: string; // Rich text HTML content
+  drawing?: string; // Excalidraw scene as JSON; empty or missing when there is none
 }
 
 // Legacy type kept for migration

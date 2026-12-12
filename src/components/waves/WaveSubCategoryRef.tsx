@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { WaveSubCategoryRef as WaveSubCategoryRefType } from '@/types/productivity';
 import { useProductivity } from '@/store/productivityStore';
-import { RichTextEditor } from '@/components/ui/RichTextEditor';
+import { EditableRichText } from './EditableRichText';
 import { ColorDot } from '@/components/ui/ColorPicker';
 import { Button } from '@/components/ui/button';
 import {
@@ -121,14 +121,13 @@ export function WaveSubCategoryRef({ waveId, reference }: WaveSubCategoryRefProp
 
       {/* Comments - editable and synced */}
       <div className="mt-3 bg-secondary/30 rounded-lg p-3">
-        <label className="text-xs text-muted-foreground block mb-2">
-          Notes & Comments
-        </label>
-        <RichTextEditor
+        <EditableRichText
+          label="Notes & Comments"
           value={subCategory.comments}
           onChange={handleUpdateComments}
           placeholder="Add notes..."
           minHeight="60px"
+          testId="wave-task-notes"
         />
       </div>
     </div>

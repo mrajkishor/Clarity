@@ -28,6 +28,11 @@ AfterAll(async function () {
 
 Before(async function (this: ClarityWorld) {
   this.context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  // Tests run against the dev server, which writes real backup files. Answer the
+  // autosave calls here so test data never reaches the backup folder.
+  await this.context.route('**/__clarity/autosave', (route) =>
+    route.fulfill({ json: { ok: true, savedAt: new Date().toISOString() } })
+  );
   this.page = await this.context.newPage();
   await this.page.goto(BASE_URL);
   await this.page.evaluate(() => window.localStorage.clear());
