@@ -40,7 +40,7 @@ export function BackupControls() {
   };
 
   const handleImportClick = async () => {
-    // Desktop app: native dialog that opens in backupJson/imports
+    // Desktop app: native dialog that opens in the imports folder
     if (window.clarityDesktop?.openBackupFile) {
       const picked = await window.clarityDesktop.openBackupFile();
       if (picked) {

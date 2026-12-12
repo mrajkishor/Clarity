@@ -1,4 +1,7 @@
-# backupJson
+# backups-desktop
+
+Backups of the **desktop app**. The web app (`npm run dev`) uses `../backups-web/`, with the same layout.
+Installed copies on other PCs use `Documents\Clarity\backupJson`.
 
 > `exports/` and `imports/` are git-ignored: they hold personal data and stay on your machine.
 
@@ -9,7 +12,7 @@ loaded with **Import**.
 ![alt text](image.png)
 
 ```
-backupJson/
+backups-desktop/
 ├─ README.md
 ├─ exports/                                    written by the app (autosave)
 │  ├─ clarity_backup_<timestamp>.json          latest backup, always exactly one
@@ -102,13 +105,13 @@ file into `history/`).
 
 | How you run Clarity | Autosave |
 |---|---|
-| Desktop app (Electron) | Yes, writes to `C:\Abyss\Clarity\backupJson` (or `<project>/backupJson` when run from source) |
-| `npm run dev` (dev server) | Yes, but to `<project>/backupJson-dev`, never here |
+| Desktop app (Electron) | Yes, writes to `C:\Abyss\Clarity\backups-desktop` (or `<project>/backups-desktop` when run from source) |
+| `npm run dev` (dev server) | Yes, but to `<project>/backups-web`, never here |
 | Plain browser / Android | No, a web page cannot write to folders on disk; use **Export** |
 
 **This folder belongs to the desktop app.** The dev server and the desktop
 app each keep their own copy of your data (in separate browser storage), so
-the dev server saves to `backupJson-dev/` instead. Otherwise the two would
+the dev server saves to `backups-web/` instead. Otherwise the two would
 overwrite each other's backups here.
 
 To use different folders, set `CLARITY_BACKUP_DIR` (desktop app) or
@@ -116,7 +119,7 @@ To use different folders, set `CLARITY_BACKUP_DIR` (desktop app) or
 
 ## Git
 
-`exports/` contents and the whole `backupJson-dev/` folder are ignored by git
+`exports/` contents and the whole `backups-web/` folder are ignored by git
 (`.gitignore`) because they hold personal data and change on every edit.
 `imports/` is tracked.
 
