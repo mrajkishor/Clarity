@@ -35,6 +35,11 @@ interface RichTextEditorProps {
   className?: string;
   minHeight?: string;
   minimal?: boolean;
+  /**
+   * Optional edit mode. When given, the text is read-only and the formatting
+   * toolbar is hidden until it is true. Leave it out for an always-editable editor.
+   */
+  editing?: boolean;
 }
 
 interface ToolbarButtonProps {
@@ -280,7 +285,9 @@ export function RichTextEditor({
   className,
   minHeight = '100px',
   minimal = false,
+  editing,
 }: RichTextEditorProps) {
+  const canEdit = editing ?? true;
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -303,6 +310,7 @@ export function RichTextEditor({
       }),
     ],
     content: value || '',
+    editable: canEdit,
     editorProps: {
       attributes: {
         class: cn(
@@ -325,6 +333,10 @@ export function RichTextEditor({
       }
     },
   });
+
+  useEffect(() => {
+    if (editor && editor.isEditable !== canEdit) editor.setEditable(canEdit);
+  }, [editor, canEdit]);
 
   useEffect(() => {
     if (editor && value !== editor.getHTML()) {
@@ -356,10 +368,11 @@ export function RichTextEditor({
         'rounded-md border border-input bg-background overflow-hidden',
         'focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background',
         minimal && 'border-transparent focus-within:border-input',
+        !canEdit && 'border-transparent bg-transparent',
         className
       )}
     >
-      {!minimal && <Toolbar editor={editor} />}
+      {!minimal && canEdit && <Toolbar editor={editor} />}
       <EditorContent editor={editor} />
     </div>
   );
