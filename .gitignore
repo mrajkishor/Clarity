@@ -24,7 +24,9 @@ dist-ssr
 *.sln
 *.sw?
 
-# Clarity autosave output (personal data, rewritten on every change)
-backupJson/exports/*.json
-backupJson/exports/history/
+# Clarity backups, imports and exports are personal data: never commit them
+backupJson/exports/
+backupJson/imports/
 backupJson-dev/
+# Exported backups saved anywhere else in the project
+clarity_*.json

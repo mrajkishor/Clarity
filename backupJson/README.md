@@ -1,5 +1,7 @@
 # backupJson
 
+> `exports/` and `imports/` are git-ignored: they hold personal data and stay on your machine.
+
 Backups of your Clarity data. Every file here is a normal Clarity backup
 (the same format the **Export** button downloads), so any of them can be
 loaded with **Import**.
