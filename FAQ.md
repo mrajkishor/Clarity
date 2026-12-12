@@ -124,6 +124,10 @@ Just two things:
 
 Done.
 
+### Does Export write over my old file?
+
+**No.** Each **Export** makes a new file, with the date and time in its name. The web app puts it in **Downloads**, so it shows under **Saved files** only if you move it into the `imports` folder. The desktop app offers the `imports` folder.
+
 ### Which file do I take?
 
 The one **Export** just made. Its name looks like this, with the date and time in it:
