@@ -30,3 +30,6 @@ backupJson/imports/
 backupJson-dev/
 # Exported backups saved anywhere else in the project
 clarity_*.json
+
+# Installer build output
+desktop/release/
