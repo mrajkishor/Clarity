@@ -55,7 +55,7 @@ function ProductivityApp() {
                 asChild 
                 className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground touch-manipulation"
               >
-                <Link to="/about" title="About Clarity">
+                <Link to="/about" title="Help: questions and answers" data-testid="help-button">
                   <HelpCircle className="w-4 h-4" />
                 </Link>
               </Button>
