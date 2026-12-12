@@ -88,6 +88,8 @@ Clarity is built around a few strong ideas:
 ### 1. Long-Term Goals
 
 * You can write long-term goals freely using a **WYSIWYG editor**
+* Each goal also has a **Draw** view, an [Excalidraw](https://github.com/excalidraw/excalidraw) board for sketches and diagrams, with a full screen mode
+* A dot on **Draw** shows that a goal already has a drawing
 * No forced categories or rigid formats
 * Think of this as your *thinking space*, not a checklist
 
@@ -119,6 +121,14 @@ Each wave:
   * In Progress
   * Completed
   * Stale (read-only snapshot)
+
+#### Working inside a wave
+
+* Show a wave's tasks as a **List** or as **Tiles**; a tile opens the full task in a side panel
+* **Add Tasks** groups tasks by category, with search and select-all per category
+* Major Goals, Retrospective and task notes are read-only until you press **Edit**
+* Filter waves by status and sort them; the choice is remembered for the session
+* Works on phone and tablet screens
 
 #### Important rules:
 
@@ -165,7 +175,7 @@ Each wave:
 
 ### 7. Import & Export
 
-* You can export your data as a backup
+* You can export your data as a backup, including goal drawings
 * Imported files are normalized automatically
 * Older exports remain compatible
 * You should never lose data due to format issues
@@ -188,6 +198,30 @@ Clarity is open to contributors who value **clean logic, predictable behavior, a
 
 ---
 
+
+## Running Locally
+
+```bash
+npm install
+npm run dev              # web app with autosave into backupJson-dev/
+npm run build            # single-file build into dist/
+npm run test:e2e:core    # needs the dev server running on port 5173
+```
+
+Desktop app (run `npm run build` first, because it loads `dist/`):
+
+```bash
+cd desktop
+npm install
+npm start                # run it
+npm run dist             # make the Windows installer in desktop/release/
+```
+
+### Your data stays out of git
+
+`backupJson/imports/`, `backupJson/exports/`, `backupJson-dev/` and any `clarity_*.json` file are git-ignored. They hold your own plans, so treat them like a password or access token: never commit them.
+
+---
 
 ## Tech Stack Overview
 
@@ -292,7 +326,7 @@ Each component:
 
 * Used for:
 
-  * Long-term goals
+  * Long-term goals (next to an Excalidraw drawing board)
   * Categories and sub-categories
 * Allows free-form thinking without rigid structures
 
