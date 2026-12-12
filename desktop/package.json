@@ -7,7 +7,8 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "store": "electron-builder --win appx --publish never"
   },
   "build": {
     "appId": "com.clarity.app",
@@ -31,6 +32,17 @@
       "target": "nsis",
       "icon": "../public/favicon.ico",
       "forceCodeSigning": false
+    },
+    "appx": {
+      "identityName": "PLACEHOLDER.Clarity",
+      "publisher": "CN=00000000-0000-0000-0000-000000000000",
+      "publisherDisplayName": "Rajkishor Maharana",
+      "applicationId": "Clarity",
+      "displayName": "Clarity",
+      "backgroundColor": "transparent",
+      "languages": [
+        "en-US"
+      ]
     }
   },
   "devDependencies": {
