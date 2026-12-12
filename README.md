@@ -67,6 +67,12 @@ Clarity is also coming to the Microsoft Store as **Clarity Waves**. Version 1.3.
 ---
 
 
+## Questions and answers
+
+New here, or not sure how saving, History or moving to another computer works? Read the [FAQ](FAQ.md).
+
+---
+
 ## About this App
 
 Clarity is a simple but opinionated system to help you **think clearly, plan deliberately, and execute without mental clutter**.
