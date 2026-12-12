@@ -105,7 +105,7 @@ export const FAQ: { title: string; questions: Question[] }[] = [
       },
       {
         q: 'What is “Saved files” in History?',
-        a: 'Backup files that you put in the imports folder. Clarity never throws them away. You do not have to use it: the Import button can open the same files.',
+        a: 'Backup files you exported or put in the imports folder. Clarity never throws them away. You do not have to use it: the Import button can open the same files.',
       },
     ],
   },
@@ -130,7 +130,7 @@ export const FAQ: { title: string; questions: Question[] }[] = [
       },
       {
         q: 'Does Export write over my old file?',
-        a: 'No. Each Export makes a new file, with the date and time in its name. The web app puts it in Downloads, so it shows under Saved files only if you move it into the imports folder. The desktop app offers the imports folder.',
+        a: 'No. Each Export makes a new file, with the date and time in its name. The web app puts it in Downloads and keeps a copy under Saved files. The desktop app offers the imports folder, so save it there to see it under Saved files.',
       },
       {
         q: 'Which file do I take?',
@@ -179,7 +179,7 @@ export const FAQ: { title: string; questions: Question[] }[] = [
             <code>exports\history</code>: older photos.
           </>,
           <>
-            <code>imports</code>: files you want to keep. You put them there.
+            <code>imports</code>: files you want to keep, such as your exports.
           </>,
         ]),
       },

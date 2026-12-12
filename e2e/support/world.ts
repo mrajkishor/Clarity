@@ -33,6 +33,7 @@ Before(async function (this: ClarityWorld) {
   await this.context.route('**/__clarity/autosave', (route) =>
     route.fulfill({ json: { ok: true, savedAt: new Date().toISOString() } })
   );
+  await this.context.route('**/__clarity/saved', (route) => route.fulfill({ json: { ok: true } }));
   this.page = await this.context.newPage();
   await this.page.goto(BASE_URL);
   await this.page.evaluate(() => window.localStorage.clear());
