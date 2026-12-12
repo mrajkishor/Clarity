@@ -6,12 +6,12 @@ import type { HistoryListResult, HistoryFileResult } from '@/lib/history';
 /**
  * Autosave: shortly after every data change, writes one backup file (same
  * format as Export) to <backup dir>/exports, moving the previous one to
- * exports/history. See backupJson/README.md.
+ * exports/history. See backups-desktop/README.md.
  *
  * - Desktop (Electron): written by the main process via desktop/preload.js,
- *   into backupJson/.
+ *   into backups-desktop/.
  * - Dev server (`npm run dev`): written by the Vite middleware in
- *   vite.config.mts, into backupJson-dev/ (its data is separate).
+ *   vite.config.mts, into backups-web/ (its data is separate).
  * - Anywhere else (plain browser, Android WebView): off.
  */
 
@@ -27,7 +27,7 @@ declare global {
   interface Window {
     clarityDesktop?: {
       autosave: (fileName: string, json: string) => Promise<AutosaveResult>;
-      /** Native open dialog in backupJson/imports; null if cancelled */
+      /** Native open dialog in the imports folder; null if cancelled */
       openBackupFile?: () => Promise<{ name: string; content: string } | null>;
       /** History flyout (see src/lib/history.ts) */
       listHistory?: () => Promise<HistoryListResult>;
