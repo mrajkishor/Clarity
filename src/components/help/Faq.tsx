@@ -160,12 +160,12 @@ export const FAQ: { title: string; questions: Question[] }[] = [
     title: 'Files and folders',
     questions: [
       {
-        q: 'Why are there two folders, backupJson and backupJson-dev?',
+        q: 'Why are there two folders, backups-desktop and backups-web?',
         a: (
           <>
-            So that trying things out cannot spoil your real work. <code>backupJson</code> belongs to the desktop app (in{' '}
-            <code>Documents\Clarity</code>, or in the project folder on a computer that has it at{' '}
-            <code>C:\Abyss\Clarity</code>). <code>backupJson-dev</code> belongs to the web app, in the project folder.
+            So that trying things out cannot spoil your real work. <code>backups-desktop</code> belongs to the desktop app
+            and <code>backups-web</code> to the web app. Both are in the project folder. An installed desktop app on a
+            computer without the project uses <code>Documents\Clarity\backupJson</code> instead.
           </>
         ),
       },

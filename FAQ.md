@@ -157,16 +157,16 @@ No. Only what is in the one file moves. The new computer starts its own list.
 
 **You do not need to open these folders.** This part is for when you are curious.
 
-### Why are there two folders, `backupJson` and `backupJson-dev`?
+### Why are there two folders, `backups-desktop` and `backups-web`?
 
 So that trying things out cannot spoil your real work.
 
 | Folder | Belongs to |
 | --- | --- |
-| `backupJson` | Desktop app |
-| `backupJson-dev` | Web app (`npm run dev`), inside the Clarity project folder |
+| `backups-desktop` | Desktop app |
+| `backups-web` | Web app (`npm run dev`), inside the Clarity project folder |
 
-For the installed desktop app, `backupJson` is in `Documents\Clarity`. On a computer that has the project at `C:\Abyss\Clarity`, it is in the project folder instead.
+The installed desktop app uses `Documents\Clarity\backupJson` instead. On a computer that has the project at `C:\Abyss\Clarity`, it uses `backups-desktop` there.
 
 ### What are `exports` and `imports` inside them?
 

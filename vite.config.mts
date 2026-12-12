@@ -9,9 +9,9 @@ const { writeAutosave, writeSavedFile, listHistory, readHistoryFile } = createRe
 
 // Autosave folder for the dev server (see desktop/autosave-writer.js for the layout).
 // The dev server keeps its own data (separate browser storage from the desktop app),
-// so it must not write into backupJson/, which belongs to the desktop app.
+// so it must not write into backups-desktop/, which belongs to the desktop app.
 // Override it with the CLARITY_DEV_BACKUP_DIR environment variable.
-const BACKUP_DIR = process.env.CLARITY_DEV_BACKUP_DIR || path.resolve("./backupJson-dev");
+const BACKUP_DIR = process.env.CLARITY_DEV_BACKUP_DIR || path.resolve("./backups-web");
 
 function clarityAutosave(): Plugin {
   return {
