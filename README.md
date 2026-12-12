@@ -50,6 +50,10 @@ Clarity is now available as a native **Windows desktop application**.
 > Download the installer, run it once, and Clarity will be available from the Start Menu like a regular Windows app.
 > ![alt text](image-18.png)
 
+### Microsoft Store
+
+Clarity is also coming to the Microsoft Store as **Clarity Waves**. Version 1.3.0 was submitted on 12 December 2026 and is in certification, which usually takes a few hours and can take up to 3 business days. The [Store page](https://apps.microsoft.com/detail/9PDBK9WKN25G) will work once it is published.
+
 ### Notes
 
 - Windows only
