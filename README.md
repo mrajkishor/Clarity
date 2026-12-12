@@ -219,7 +219,13 @@ npm start                # run it
 npm run dist             # make the Windows installer in desktop/release/
 ```
 
-Pushing a `release/*` branch builds the installer on GitHub Actions, checks the installed app and attaches it to a draft release.
+### Releasing
+
+GitHub Actions runs the end-to-end tests, builds the installer and the Store package and test-installs both, for every pull request and merge into `main`. A merge that raises the version also publishes a GitHub release and updates the download link above. To raise it:
+
+```bash
+node scripts/set-version.cjs 1.3.1
+```
 
 ### Your data stays out of git
 
