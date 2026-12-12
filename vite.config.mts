@@ -5,7 +5,7 @@ import { createRequire } from "module";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 // Shared with the Electron app (CommonJS)
-const { writeAutosave, listHistory, readHistoryFile } = createRequire(import.meta.url)("./desktop/autosave-writer.js");
+const { writeAutosave, writeSavedFile, listHistory, readHistoryFile } = createRequire(import.meta.url)("./desktop/autosave-writer.js");
 
 // Autosave folder for the dev server (see desktop/autosave-writer.js for the layout).
 // The dev server keeps its own data (separate browser storage from the desktop app),
@@ -40,27 +40,27 @@ function clarityAutosave(): Plugin {
         }
       });
 
-      server.middlewares.use("/__clarity/autosave", (req, res) => {
-        if (req.method !== "POST") {
-          res.statusCode = 405;
-          res.end();
-          return;
-        }
-        let body = "";
-        req.on("data", (chunk) => (body += chunk));
-        req.on("end", () => {
-          let result;
-          try {
-            const { fileName, json } = JSON.parse(body);
-            result = writeAutosave(BACKUP_DIR, fileName, json);
-          } catch (error) {
-            result = { ok: false, error: error instanceof Error ? error.message : "Write failed" };
+      // POST { fileName, json }: an autosave, or the copy of an Export
+      const receive = (route, write) =>
+        server.middlewares.use(route, (req, res) => {
+          if (req.method !== "POST") {
+            res.statusCode = 405;
+            res.end();
+            return;
           }
-          res.statusCode = result.ok ? 200 : 400;
-          res.setHeader("Content-Type", "application/json");
-          res.end(JSON.stringify(result));
+          let body = "";
+          req.on("data", (chunk) => (body += chunk));
+          req.on("end", () => {
+            try {
+              const { fileName, json } = JSON.parse(body);
+              sendJson(res, write(BACKUP_DIR, fileName, json));
+            } catch (error) {
+              sendJson(res, failed(error));
+            }
+          });
         });
-      });
+      receive("/__clarity/autosave", writeAutosave);
+      receive("/__clarity/saved", writeSavedFile);
     },
   };
 }

@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { CloudOff, Copy, FileJson, History, Loader2, Pencil, RotateCcw, Undo2, Upload } from 'lucide-react';
+import {
+  ChevronDown,
+  CloudOff,
+  Copy,
+  FileJson,
+  History,
+  Info,
+  Loader2,
+  Pencil,
+  RotateCcw,
+  Undo2,
+  Upload,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -32,6 +44,48 @@ import {
   type HistoryEntry,
 } from '@/lib/history';
 import { cn } from '@/lib/utils';
+
+// Folded away until asked for, so the list stays the first thing you see
+function HowItWorks() {
+  return (
+    <details
+      className="group mx-5 mb-3 shrink-0 rounded-xl border border-border/60 bg-card/60 text-sm"
+      data-testid="history-help"
+    >
+      <summary className="flex items-center gap-2 px-3.5 py-2.5 cursor-pointer select-none list-none font-medium touch-manipulation [&::-webkit-details-marker]:hidden">
+        <Info className="w-4 h-4 text-brand" />
+        How does this work?
+        <ChevronDown className="w-4 h-4 ml-auto text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="max-h-[40vh] overflow-y-auto px-3.5 pb-3 space-y-3 text-muted-foreground">
+        <section>
+          <h3 className="font-semibold text-foreground">Changes</h3>
+          <ul className="list-disc pl-4 mt-1 space-y-1">
+            <li>Clarity saves a full copy a moment after you stop making changes.</li>
+            <li>
+              <b>Go back</b> brings an older copy back. You can undo that too.
+            </li>
+            <li>
+              <b>Undo</b> goes back one step. Press it again to get your change back.
+            </li>
+            <li>We keep your last 10 changes, and one a day for 30 days.</li>
+          </ul>
+        </section>
+        <section>
+          <h3 className="font-semibold text-foreground">Saved files</h3>
+          <ul className="list-disc pl-4 mt-1 space-y-1">
+            <li>
+              Copies you <b>Export</b> into the <b>imports</b> folder show up here. Clarity never deletes them.
+            </li>
+            <li>
+              <b>Open</b> replaces everything you have now. It does not mix the two. You can undo it.
+            </li>
+          </ul>
+        </section>
+      </div>
+    </details>
+  );
+}
 
 /**
  * History flyout: a simple list of "what happened", newest first, with one
@@ -175,6 +229,7 @@ export function HistoryPanel() {
             </div>
           ) : (
             <Tabs defaultValue="changes" className="flex-1 flex flex-col min-h-0">
+              <HowItWorks />
               <TabsList className="mx-5 grid grid-cols-2 h-10">
                 <TabsTrigger value="changes" className="h-8">
                   Changes
@@ -299,7 +354,7 @@ export function HistoryPanel() {
 
                 {versions.length > 0 && (
                   <p className="text-xs text-muted-foreground text-center mt-3">
-                    We keep your last 10 changes.
+                    We keep your last 10 changes, and one a day for 30 days.
                   </p>
                 )}
               </TabsContent>

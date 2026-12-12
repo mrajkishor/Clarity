@@ -21,12 +21,14 @@ export function BackupControls() {
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
-      exportBackup();
+      const copied = await exportBackup();
       toast({
         title: 'Backup exported',
-        description: 'Your data has been downloaded as a JSON file.',
+        description: copied
+          ? 'Downloaded as a JSON file. A copy is in History, under Saved files.'
+          : 'Your data has been downloaded as a JSON file.',
       });
     } catch (error) {
       toast({

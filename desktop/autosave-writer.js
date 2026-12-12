@@ -5,7 +5,8 @@
 // <backupDir>/exports/history/                          older backups:
 //     the last HISTORY_KEEP_LATEST saves, plus the newest save of each of
 //     the last HISTORY_KEEP_DAYS days
-// <backupDir>/imports/                                  files to import by hand
+// <backupDir>/imports/                                  files to import by hand,
+//                                                       and copies of web Exports
 //
 // A save whose data equals the latest backup is skipped (no duplicates in history).
 //
@@ -104,6 +105,30 @@ function writeAutosave(backupDir, fileName, json) {
   return { ok: true, file: target, savedAt: parsed.timestamp };
 }
 
+// Keeps a copy of an Export in imports/, so it is listed under "Saved files".
+// The web app needs this: its Export is a browser download, which can't choose a
+// folder. A file already there is never overwritten.
+function writeSavedFile(backupDir, fileName, json) {
+  if (typeof fileName !== "string" || !stampOf(fileName)) {
+    return { ok: false, error: "Invalid file name" };
+  }
+  if (typeof json !== "string") return { ok: false, error: "Missing backup data" };
+  const parsed = JSON.parse(json);
+  if (typeof parsed?.version !== "number" || typeof parsed?.data !== "object") {
+    return { ok: false, error: "Not a Clarity backup" };
+  }
+  const importsDir = path.join(backupDir, "imports");
+  fs.mkdirSync(importsDir, { recursive: true });
+  const file = path.join(importsDir, fileName);
+  try {
+    fs.writeFileSync(file, json, { encoding: "utf8", flag: "wx" });
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    return { ok: true, skipped: true, file };
+  }
+  return { ok: true, file };
+}
+
 function latestBackup(exportsDir) {
   const name = fs
     .readdirSync(exportsDir)
@@ -195,4 +220,4 @@ function sameData(a, b) {
   return strip(a) === strip(b);
 }
 
-module.exports = { writeAutosave, pruneHistory, listHistory, readHistoryFile, BACKUP_FILE_PATTERN, HISTORY_KEEP_LATEST, HISTORY_KEEP_DAYS };
+module.exports = { writeAutosave, writeSavedFile, pruneHistory, listHistory, readHistoryFile, BACKUP_FILE_PATTERN, HISTORY_KEEP_LATEST, HISTORY_KEEP_DAYS };
