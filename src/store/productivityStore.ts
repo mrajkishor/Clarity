@@ -168,6 +168,7 @@ interface ProductivityActions {
   // Goal actions (simplified - flat list)
   addGoal: (content?: string) => void;
   updateGoal: (id: string, content: string) => void;
+  updateGoalDrawing: (id: string, drawing: string) => void;
   deleteGoal: (id: string) => void;
   
   // Notes actions
@@ -230,6 +231,12 @@ export const useProductivityStore = create<ProductivityStore>()(
       updateGoal: (id, content) => set((state) => ({
         goals: state.goals.map((goal) =>
           goal.id === id ? { ...goal, content } : goal
+        ),
+      })),
+      
+      updateGoalDrawing: (id, drawing) => set((state) => ({
+        goals: state.goals.map((goal) =>
+          goal.id === id ? { ...goal, drawing } : goal
         ),
       })),
       
@@ -675,6 +682,9 @@ export function useProductivity() {
         break;
       case 'UPDATE_GOAL':
         store.updateGoal(action.payload.id, action.payload.content);
+        break;
+      case 'UPDATE_GOAL_DRAWING':
+        store.updateGoalDrawing(action.payload.id, action.payload.drawing);
         break;
       case 'DELETE_GOAL':
         store.deleteGoal(action.payload.id);
