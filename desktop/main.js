@@ -5,9 +5,16 @@ const { writeAutosave, listHistory, readHistoryFile } = require("./autosave-writ
 
 // Autosave folder (see autosave-writer.js for the layout).
 // Override it with the CLARITY_BACKUP_DIR environment variable.
+// An installed app uses the project folder when this PC has one (the
+// developer's own setup), and Documents/Clarity/backupJson everywhere else.
+const PROJECT_DIR = "C:\\Abyss\\Clarity";
+const installedBackupDir = () =>
+  fs.existsSync(PROJECT_DIR)
+    ? path.join(PROJECT_DIR, "backupJson")
+    : path.join(app.getPath("documents"), "Clarity", "backupJson");
 const BACKUP_DIR =
   process.env.CLARITY_BACKUP_DIR ||
-  (app.isPackaged ? "C:\\Abyss\\Clarity\\backupJson" : path.join(__dirname, "../backupJson"));
+  (app.isPackaged ? installedBackupDir() : path.join(__dirname, "../backupJson"));
 
 ipcMain.handle("clarity:autosave", (_event, fileName, json) => {
   try {
