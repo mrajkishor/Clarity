@@ -1,23 +1,74 @@
-name: Desktop installer
+name: Release
 
-# release/* branches: build the Windows installer and attach it to a draft
-# release (publishing the draft is a manual step).
-# Every run also builds the Microsoft Store package, installs it with a throwaway
-# certificate and keeps the unsigned package as a run artifact to upload.
+# Pull requests and merges into main run the checks. A merge that raises the
+# version in desktop/package.json also releases it:
+#   1. publishes a GitHub release with the Windows installer
+#   2. points the README at it
+#   3. submits the Store package, when the repository variable STORE_PUBLISH is
+#      "true" (see store/README.md)
+# Raise the version with: node scripts/set-version.cjs <version>
 on:
   push:
-    branches: ['release/**']
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  windows:
-    if: startsWith(github.ref, 'refs/heads/release/')
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAY_RELEASE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        run: |
+          version=$(node -p "require('./desktop/package.json').version")
+          release=false
+          if [ "$MAY_RELEASE" = "true" ]; then
+            # Only a published release counts; a missing one means this version is new
+            if ! published=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" -q .tag_name 2>&1); then
+              case "$published" in
+                *"Not Found"*) release=true ;;
+                *) echo "$published" >&2; exit 1 ;;
+              esac
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "Version $version, release: $release" >> "$GITHUB_STEP_SUMMARY"
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: |
+          npm run dev -- --port 5173 --strictPort > dev-server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:5173 > /dev/null && break
+            sleep 1
+          done
+          npm run test:e2e:core
+
+  build:
     runs-on: windows-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -30,13 +81,13 @@ jobs:
           npm ci
           npm run build
 
-      - name: Build the installer
+      - name: Build the installer and the Store package
         working-directory: desktop
         run: |
           npm ci
-          npx electron-builder --win --publish never
+          npx electron-builder --win nsis appx --publish never
 
-      - name: Install it and check the installed app
+      - name: Install the app and check it
         shell: pwsh
         run: |
           $setup = Get-ChildItem desktop/release/*.exe | Select-Object -First 1
@@ -44,46 +95,9 @@ jobs:
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs\*\Clarity.exe" | Select-Object -First 1
           if (-not $exe) { throw 'Clarity.exe was not installed' }
           node e2e/smoke-installed.cjs $exe.FullName
+          Get-Process Clarity -ErrorAction SilentlyContinue | Stop-Process -Force
 
-      - name: Attach it to a draft release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(node -p "require('./desktop/package.json').version")
-          tag="v$version"
-          draft=$(gh release view "$tag" --json isDraft -q .isDraft 2>/dev/null || echo missing)
-          if [ "$draft" = "false" ]; then
-            echo "$tag is already published; bump the version first." >&2
-            exit 1
-          fi
-          if [ "$draft" = "missing" ]; then
-            gh release create "$tag" --draft --target "$GITHUB_SHA" \
-              --title "Clarity Desktop $tag" --notes "Draft: notes to follow."
-          fi
-          gh release upload "$tag" desktop/release/*.exe --clobber
-
-  store:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Build the web app
-        run: |
-          npm ci
-          npm run build
-
-      - name: Build the Store package
-        working-directory: desktop
-        run: |
-          npm ci
-          npm run store
-
-      - name: Install a test-signed copy and check that it opens
+      - name: Install a test-signed copy of the Store package and check that it opens
         shell: pwsh
         run: |
           $package = Get-ChildItem desktop/release/*.appx | Select-Object -First 1
@@ -91,8 +105,8 @@ jobs:
           Copy-Item $package.FullName $copy
 
           # Windows installs a package only if it is signed by its own publisher
-          $publisher = (Get-Content desktop/package.json | ConvertFrom-Json).build.appx.publisher
-          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $publisher -CertStoreLocation Cert:\CurrentUser\My
+          $appx = (Get-Content desktop/package.json | ConvertFrom-Json).build.appx
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $appx.publisher -CertStoreLocation Cert:\CurrentUser\My
           Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP\test.cer" | Out-Null
           Import-Certificate -FilePath "$env:RUNNER_TEMP\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
           $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
@@ -100,7 +114,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Test signing failed' }
 
           Add-AppxPackage $copy
-          $app = Get-AppxPackage | Where-Object { $_.Name -eq (Get-Content desktop/package.json | ConvertFrom-Json).build.appx.identityName }
+          $app = Get-AppxPackage | Where-Object { $_.Name -eq $appx.identityName }
           if (-not $app) { throw 'The package did not install' }
           Start-Process "shell:AppsFolder\$($app.PackageFamilyName)!Clarity"
           Start-Sleep -Seconds 30
@@ -112,6 +126,79 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
+          name: clarity-installer
+          path: desktop/release/*.exe
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
           name: clarity-store-package
           path: desktop/release/*.appx
           if-no-files-found: error
+
+  publish:
+    needs: [plan, test, build]
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: clarity-installer
+          path: installer
+
+      - name: Publish the GitHub release
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "A draft release v$VERSION already exists. Delete or publish it, then run this again." >&2
+            exit 1
+          fi
+          notes=$'### Installation\nDownload the installer below and run it once, then start Clarity from the Start Menu.\nThe installer is not code-signed, so Windows may warn about it or block it.\n'
+          gh release create "v$VERSION" installer/*.exe --target "$GITHUB_SHA" \
+            --title "Clarity Desktop v$VERSION" --notes "$notes" --generate-notes --latest
+
+      - name: Point the README at it
+        run: |
+          git fetch -q origin main
+          git checkout -q -B main origin/main
+          node scripts/update-readme-release.cjs "$VERSION"
+          if git diff --quiet README.md; then exit 0; fi
+          git config user.name "Rajkishore"
+          git config user.email "148688864+mrajkishor@users.noreply.github.com"
+          git commit -qm "docs: point the download link at v$VERSION [skip ci]" README.md
+          git push -q origin main
+
+  store:
+    needs: [plan, publish]
+    if: needs.plan.outputs.release == 'true' && vars.STORE_PUBLISH == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: clarity-store-package
+          path: store-package
+
+      - uses: microsoft/microsoft-store-apppublisher@v1.1
+
+      - name: Submit to the Microsoft Store
+        shell: pwsh
+        env:
+          TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          msstore reconfigure --tenantId $env:TENANT_ID --sellerId $env:SELLER_ID --clientId $env:CLIENT_ID --clientSecret $env:CLIENT_SECRET
+          if ($LASTEXITCODE) { throw 'Signing in to Partner Center failed' }
+          # .appx and .msix are the same format; the CLI documents .msix
+          $package = Get-ChildItem store-package/*.appx | Select-Object -First 1
+          $msix = [IO.Path]::ChangeExtension($package.FullName, 'msix')
+          Move-Item $package.FullName $msix
+          msstore publish $msix -id 9PDBK9WKN25G
+          if ($LASTEXITCODE) { throw 'The Store submission failed' }
