@@ -15,10 +15,21 @@ Listed as **Clarity Waves** (Store ID `9PDBK9WKN25G`). The identity values are a
    | Package/Properties/PublisherDisplayName | `publisherDisplayName` |
 
    If the reserved name is not "Clarity", set `displayName` to the reserved name.
-4. Run the **Desktop installer** workflow (GitHub → Actions → Run workflow) and download the `clarity-store-package` artifact.
+4. Run the **Release** workflow (GitHub → Actions → Run workflow) and download the `clarity-store-package` artifact.
 5. Upload the `.appx` in the submission, fill in the listing below and submit.
 
-Each new submission needs a higher `version` in `desktop/package.json`.
+Each new submission needs a higher version: `node scripts/set-version.cjs <version>`.
+
+## Automatic Store updates
+
+Once the first version is live in the Store, a release can submit itself. Microsoft still reviews each submission.
+
+1. In Partner Center, open **Account settings → User management → Microsoft Entra applications**, add an application and give it the **Manager** role. Your account needs an associated Microsoft Entra tenant.
+2. In GitHub, open **Settings → Secrets and variables → Actions** and add these secrets:
+   `AZURE_AD_TENANT_ID`, `AZURE_AD_APPLICATION_CLIENT_ID`, `AZURE_AD_APPLICATION_SECRET`, `SELLER_ID`.
+3. On the same page, under **Variables**, add `STORE_PUBLISH` with the value `true`.
+
+A submission replaces any unsent draft in Partner Center, so don't leave listing edits there unsubmitted. The client secret expires; renew it before then.
 
 ## Listing
 
