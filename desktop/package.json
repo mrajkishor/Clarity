@@ -34,11 +34,11 @@
       "forceCodeSigning": false
     },
     "appx": {
-      "identityName": "PLACEHOLDER.Clarity",
-      "publisher": "CN=00000000-0000-0000-0000-000000000000",
-      "publisherDisplayName": "Rajkishor Maharana",
+      "identityName": "mrk331productions.ClarityWaves",
+      "publisher": "CN=E5664093-B5B4-4A17-9CBF-C7996371E056",
+      "publisherDisplayName": "mrk331 productions",
       "applicationId": "Clarity",
-      "displayName": "Clarity",
+      "displayName": "Clarity Waves",
       "backgroundColor": "transparent",
       "languages": [
         "en-US"

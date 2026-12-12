@@ -1,5 +1,7 @@
 # Publishing Clarity to the Microsoft Store
 
+Listed as **Clarity Waves** (Store ID `9PDBK9WKN25G`). The identity values are already in `desktop/package.json`.
+
 ## Steps
 
 1. Register as an individual developer at <https://storedeveloper.microsoft.com>.
