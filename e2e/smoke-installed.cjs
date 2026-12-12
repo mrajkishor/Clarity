@@ -10,7 +10,8 @@ const path = require("path");
   const page = await app.firstWindow();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.getByTestId("desktop-tab-nav").waitFor({ timeout: 60000 });
+  // Attached, not visible: a small screen shows the compact menu instead
+  await page.getByTestId("desktop-tab-nav").waitFor({ state: "attached", timeout: 60000 });
 
   await page.evaluate(() =>
     localStorage.setItem(
