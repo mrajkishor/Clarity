@@ -172,7 +172,7 @@ export function WaveTimeline({ wave, className }: { wave: Wave; className?: stri
       aria-label={`${shortDate(t.start)} to ${shortDate(t.end)}. ${t.label}${loadText ? `, ${loadText}` : ''}`}
     >
       {/* Track; you stand on it. Extra room on the left for the crate. */}
-      <div className="relative h-[7.25rem] pt-[5.75rem] ml-14 mr-6">
+      <div className="relative h-[7.25rem] pt-[5.75rem] ml-12 mr-5 sm:ml-14 sm:mr-6">
         <div className="relative h-3 rounded-full bg-secondary ring-1 ring-inset ring-border/60">
           {/* Distance covered */}
           <div
@@ -217,11 +217,11 @@ export function WaveTimeline({ wave, className }: { wave: Wave; className?: stri
       </div>
 
       {/* Dates under the start and finish, and where you are */}
-      <div className="flex items-baseline gap-2 ml-14 mr-6 mt-1 text-xs sm:text-sm text-muted-foreground">
+      <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-2 gap-y-1 ml-12 mr-5 sm:ml-14 sm:mr-6 mt-1 text-xs sm:text-sm text-muted-foreground">
         <span className="-translate-x-1/2 shrink-0">{shortDate(t.start)}</span>
         <span
           className={cn(
-            'flex-1 min-w-0 text-center font-medium truncate',
+            'order-last basis-full -ml-12 -mr-5 px-2 sm:order-none sm:basis-auto sm:m-0 sm:px-0 sm:flex-1 min-w-0 text-center font-medium sm:truncate',
             t.pose === 'running' && 'text-brand',
             t.pose === 'cheering' && 'text-status-done'
           )}
