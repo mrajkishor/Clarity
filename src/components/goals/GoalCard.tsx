@@ -41,7 +41,7 @@ export function GoalCard({ goal }: GoalCardProps) {
 
   return (
     <>
-      <div className="group relative overflow-hidden bg-card/90 border border-border/80 rounded-xl p-4 sm:p-4 shadow-sm card-lift" data-testid="goal-card">
+      <div className="group relative overflow-clip bg-card/90 border border-border/80 rounded-xl p-4 sm:p-4 shadow-sm card-lift" data-testid="goal-card">
         <span aria-hidden="true" className="absolute left-0 top-4 bottom-4 w-[3px] rounded-r-full bg-brand-gradient opacity-60 group-hover:opacity-100 transition-opacity" />
 
         <div className="mb-3 flex items-center justify-between gap-3">

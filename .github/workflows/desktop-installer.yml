@@ -1,18 +1,23 @@
 name: Desktop installer
 
-# Builds the Windows installer and attaches it to a draft release.
-# Publishing the draft is a manual step.
+# release/* branches: build the Windows installer and attach it to a draft
+# release (publishing the draft is a manual step).
+# Every run also builds the Microsoft Store package, installs it with a throwaway
+# certificate and keeps the unsigned package as a run artifact to upload.
 on:
   push:
     branches: ['release/**']
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   windows:
+    if: startsWith(github.ref, 'refs/heads/release/')
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -57,3 +62,56 @@ jobs:
               --title "Clarity Desktop $tag" --notes "Draft: notes to follow."
           fi
           gh release upload "$tag" desktop/release/*.exe --clobber
+
+  store:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the web app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build the Store package
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run store
+
+      - name: Install a test-signed copy and check that it opens
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem desktop/release/*.appx | Select-Object -First 1
+          $copy = Join-Path $env:RUNNER_TEMP 'test-signed.appx'
+          Copy-Item $package.FullName $copy
+
+          # Windows installs a package only if it is signed by its own publisher
+          $publisher = (Get-Content desktop/package.json | ConvertFrom-Json).build.appx.publisher
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $publisher -CertStoreLocation Cert:\CurrentUser\My
+          Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP\test.cer" | Out-Null
+          Import-Certificate -FilePath "$env:RUNNER_TEMP\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $copy
+          if ($LASTEXITCODE) { throw 'Test signing failed' }
+
+          Add-AppxPackage $copy
+          $app = Get-AppxPackage | Where-Object { $_.Name -eq (Get-Content desktop/package.json | ConvertFrom-Json).build.appx.identityName }
+          if (-not $app) { throw 'The package did not install' }
+          Start-Process "shell:AppsFolder\$($app.PackageFamilyName)!Clarity"
+          Start-Sleep -Seconds 30
+          $window = Get-Process Clarity -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }
+          if (-not $window) { throw 'The installed app did not open a window' }
+          "Opened $($window[0].Path)"
+          Get-Process Clarity | Stop-Process -Force
+          Remove-AppxPackage $app.PackageFullName
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clarity-store-package
+          path: desktop/release/*.appx
+          if-no-files-found: error
