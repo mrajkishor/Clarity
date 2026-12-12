@@ -1,0 +1,50 @@
+name: Desktop installer
+
+# Builds the Windows installer and attaches it to a draft release.
+# Publishing the draft is a manual step.
+on:
+  push:
+    branches: ['release/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the web app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build the installer
+        working-directory: desktop
+        run: |
+          npm ci
+          npx electron-builder --win --publish never
+
+      - name: Attach it to a draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./desktop/package.json').version")
+          tag="v$version"
+          draft=$(gh release view "$tag" --json isDraft -q .isDraft 2>/dev/null || echo missing)
+          if [ "$draft" = "false" ]; then
+            echo "$tag is already published; bump the version first." >&2
+            exit 1
+          fi
+          if [ "$draft" = "missing" ]; then
+            gh release create "$tag" --draft --target "$GITHUB_SHA" \
+              --title "Clarity Desktop $tag" --notes "Draft: notes to follow."
+          fi
+          gh release upload "$tag" desktop/release/*.exe --clobber
