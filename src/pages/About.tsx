@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Target, Users, ListChecks, BarChart3, RefreshCw, Shield, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Faq } from '@/components/help/Faq';
 
 const steps = [
   {
@@ -51,7 +52,7 @@ export default function About() {
             </Button>
             <div className="min-w-0">
               <h1 className="text-lg sm:text-xl font-serif font-medium tracking-tight">
-                About Clarity
+                Help
               </h1>
             </div>
           </div>
@@ -60,6 +61,13 @@ export default function About() {
 
       {/* Main content */}
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 lg:py-16">
+        <section className="mb-12 sm:mb-16">
+          <h2 className="text-xl sm:text-2xl font-serif font-medium mb-4 text-foreground">
+            Questions and answers
+          </h2>
+          <Faq />
+        </section>
+
         {/* What is Clarity */}
         <section className="mb-12 sm:mb-16">
           <h2 className="text-xl sm:text-2xl font-serif font-medium mb-4 text-foreground">
