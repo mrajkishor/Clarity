@@ -42,8 +42,8 @@ Clarity is now available as a native **Windows desktop application**.
 
 ### Download
 
-- **Version:** 1.2.0  
-- **Windows Installer (.exe): Download [here](https://github.com/mrajkishor/Clarity/releases/download/v1.2.0/Clarity.Setup.1.1.0.exe)**
+- **Version:** 1.3.0  
+- **Windows Installer (.exe): Download [here](https://github.com/mrajkishor/Clarity/releases/download/v1.3.0/Clarity.Setup.1.3.0.exe)**
 - **[Preview](https://github.com/mrajkishor/Clarity/blob/main/ad/Clarity.mp4 )** 
 
 
@@ -56,6 +56,8 @@ Clarity is now available as a native **Windows desktop application**.
 - Works fully offline
 - No browser required
 - All data remains on your local machine
+- Autosaved backups go to `Documents\Clarity\backupJson`
+- The installer is not code-signed, so Windows may warn about it or block it
 
 
 ---
@@ -216,6 +218,8 @@ npm install
 npm start                # run it
 npm run dist             # make the Windows installer in desktop/release/
 ```
+
+Pushing a `release/*` branch builds the installer on GitHub Actions, checks the installed app and attaches it to a draft release.
 
 ### Your data stays out of git
 
