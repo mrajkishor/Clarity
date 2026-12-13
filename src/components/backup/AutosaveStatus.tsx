@@ -27,6 +27,11 @@ export function AutosaveStatus() {
       label = 'Autosave off';
       title = 'Autosave only works in the desktop app. Use Export to save a copy.';
       break;
+    case 'starter':
+      icon = <CloudOff className="w-3.5 h-3.5" />;
+      label = 'Not saved';
+      title = 'These are the starter examples, so your latest backup was left as it is. Use History to bring your data back.';
+      break;
     case 'error':
       icon = <AlertTriangle className="w-3.5 h-3.5" />;
       label = 'Autosave failed';

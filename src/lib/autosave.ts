@@ -1,4 +1,5 @@
-import { useProductivityStore, STORE_VERSION } from '@/store/productivityStore';
+import { useProductivityStore, STORE_VERSION, isStarterData } from '@/store/productivityStore';
+import { listHistory } from '@/lib/history';
 import type { BackupFile } from '@/lib/backup';
 import { backupFileName } from '@/lib/backupFileName';
 import type { HistoryListResult, HistoryFileResult } from '@/lib/history';
@@ -43,6 +44,8 @@ export type AutosaveStatus =
   | { state: 'saving' }
   | { state: 'saved'; savedAt: string; file?: string }
   | { state: 'off' }
+  /** Only the starter examples are here, so the existing backup was left alone */
+  | { state: 'starter' }
   | { state: 'error'; error: string };
 
 let status: AutosaveStatus = { state: 'starting' };
@@ -143,6 +146,15 @@ async function flush(exported: boolean): Promise<void> {
 
   setStatus({ state: 'saving' });
   try {
+    // A browser with no data yet shows the starter examples. Those must not
+    // replace real data as the latest backup. Imports and restores always save.
+    if ((meta.reason === 'edit' || meta.reason === 'export') && isStarterData(snapshot)) {
+      const history = await listHistory();
+      if (!history.ok || history.versions?.length) {
+        setStatus({ state: 'starter' });
+        return;
+      }
+    }
     const result = await writeBackup(backupFileName(now), JSON.stringify(backup, null, 2));
     if (result.ok) {
       lastSavedKey = key;

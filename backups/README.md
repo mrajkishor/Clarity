@@ -45,6 +45,10 @@ Written automatically. About 1.5 seconds after any change to your data
 
 So `exports/` always holds exactly one file: your latest data.
 
+A browser with no data yet shows the starter examples. While they are untouched
+and a backup already exists, nothing is written and the header shows **Not
+saved**. Open **History** to bring your data into that browser.
+
 The header shows what autosave is doing: **Saved 10:12** (hover to see the
 file path), **Saving…**, **Autosave failed** (hover for the reason), or
 **Autosave off** when the app is running somewhere that cannot write files.
