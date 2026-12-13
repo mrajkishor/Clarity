@@ -159,7 +159,7 @@ No. Only what is in the one file moves. The new computer starts its own list.
 
 ### Do the desktop app and the web app use the same folder?
 
-Yes, on a computer that has the project: both use `backups-web` inside the Clarity project folder. Each app still keeps its own data. To get what you did in one into the other, open **History** and pick that version.
+Yes, on a computer that has the project: both use `backups` inside the Clarity project folder. Each app still keeps its own data. To get what you did in one into the other, open **History** and pick that version.
 
 On other computers the installed desktop app uses `Documents\Clarity\backupJson`.
 

@@ -163,7 +163,7 @@ export const FAQ: { title: string; questions: Question[] }[] = [
         q: 'Do the desktop app and the web app use the same folder?',
         a: (
           <>
-            Yes, on a computer that has the project: both use <code>backups-web</code> inside the project folder. Each app
+            Yes, on a computer that has the project: both use <code>backups</code> inside the project folder. Each app
             still keeps its own data. To get what you did in one into the other, open <strong>History</strong> and pick
             that version. On other computers the installed desktop app uses <code>Documents\Clarity\backupJson</code>.
           </>

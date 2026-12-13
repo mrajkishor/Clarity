@@ -11,7 +11,7 @@ const { writeAutosave, writeSavedFile, listHistory, readHistoryFile } = createRe
 // The desktop app uses the same folder, so both list the same History and files.
 // Each still keeps its own data in its own browser storage.
 // Override it with the CLARITY_DEV_BACKUP_DIR environment variable.
-const BACKUP_DIR = process.env.CLARITY_DEV_BACKUP_DIR || path.resolve("./backups-web");
+const BACKUP_DIR = process.env.CLARITY_DEV_BACKUP_DIR || path.resolve("./backups");
 
 function clarityAutosave(): Plugin {
   return {

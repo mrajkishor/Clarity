@@ -1,4 +1,4 @@
-# backups-web
+# backups
 
 Backups of the **desktop app** and the **web app** (`npm run dev`), shared by both.
 Installed copies on other PCs use `Documents\Clarity\backupJson`.
@@ -12,7 +12,7 @@ loaded with **Import**.
 ![alt text](image.png)
 
 ```
-backups-web/
+backups/
 ├─ README.md
 ├─ exports/                                    written by the app (autosave)
 │  ├─ clarity_backup_<timestamp>.json          latest backup, always exactly one
@@ -105,8 +105,8 @@ file into `history/`).
 
 | How you run Clarity | Autosave |
 |---|---|
-| Desktop app (Electron) | Yes, writes to `C:\Abyss\Clarity\backups-web` (or `<project>/backups-web` when run from source) |
-| `npm run dev` (dev server) | Yes, writes to `<project>/backups-web` |
+| Desktop app (Electron) | Yes, writes to `C:\Abyss\Clarity\backups` (or `<project>/backups` when run from source) |
+| `npm run dev` (dev server) | Yes, writes to `<project>/backups` |
 | Plain browser / Android | No, a web page cannot write to folders on disk; use **Export** |
 
 **The two apps share this folder, not their data.** Each keeps its own copy in

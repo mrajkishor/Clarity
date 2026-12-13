@@ -6,12 +6,12 @@ import type { HistoryListResult, HistoryFileResult } from '@/lib/history';
 /**
  * Autosave: shortly after every data change, writes one backup file (same
  * format as Export) to <backup dir>/exports, moving the previous one to
- * exports/history. See backups-web/README.md.
+ * exports/history. See backups/README.md.
  *
  * - Desktop (Electron): written by the main process via desktop/preload.js,
- *   into backups-web/.
+ *   into backups/.
  * - Dev server (`npm run dev`): written by the Vite middleware in
- *   vite.config.mts, into the same backups-web/.
+ *   vite.config.mts, into the same backups/.
  * - Anywhere else (plain browser, Android WebView): off.
  */
 
