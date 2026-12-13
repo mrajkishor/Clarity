@@ -215,7 +215,7 @@ Clarity is open to contributors who value **clean logic, predictable behavior, a
 
 ```bash
 npm install
-npm run dev              # web app with autosave into backups-web/
+npm run dev              # web app with autosave into backups/
 npm run build            # single-file build into dist/
 npm run test:e2e:core    # needs the dev server running on port 5173
 ```
@@ -239,16 +239,13 @@ node scripts/set-version.cjs 1.3.1
 
 ### Backup folders
 
-| Folder in the project | Used by |
-| --- | --- |
-| `backups-desktop/` | The desktop app, run from source or on a PC with the project at `C:\Abyss\Clarity` |
-| `backups-web/` | The web app (`npm run dev`) |
+The web app (`npm run dev`) and the desktop app (run from source, or on a PC with the project at `C:\Abyss\Clarity`) share `backups/` in the project.
 
-On other PCs the installed app uses `Documents\Clarity\backupJson`. If you cloned before the rename, move your `backupJson` and `backupJson-dev` contents into the new folders.
+On other PCs the installed app uses `Documents\Clarity\backupJson`. If you cloned before the rename, move the contents of your old backup folders into `backups/`.
 
 ### Your data stays out of git
 
-`backups-desktop/imports/`, `backups-desktop/exports/`, `backups-web/` and any `clarity_*.json` file are git-ignored. They hold your own plans, so treat them like a password or access token: never commit them.
+`backups/imports/`, `backups/exports/` and any `clarity_*.json` file are git-ignored. They hold your own plans, so treat them like a password or access token: never commit them.
 
 ---
 

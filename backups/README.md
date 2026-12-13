@@ -1,6 +1,6 @@
-# backups-desktop
+# backups
 
-Backups of the **desktop app**. The web app (`npm run dev`) uses `../backups-web/`, with the same layout.
+Backups of the **desktop app** and the **web app** (`npm run dev`), shared by both.
 Installed copies on other PCs use `Documents\Clarity\backupJson`.
 
 > `exports/` and `imports/` are git-ignored: they hold personal data and stay on your machine.
@@ -12,7 +12,7 @@ loaded with **Import**.
 ![alt text](image.png)
 
 ```
-backups-desktop/
+backups/
 ├─ README.md
 ├─ exports/                                    written by the app (autosave)
 │  ├─ clarity_backup_<timestamp>.json          latest backup, always exactly one
@@ -44,6 +44,10 @@ Written automatically. About 1.5 seconds after any change to your data
 4. cleans up `history/`.
 
 So `exports/` always holds exactly one file: your latest data.
+
+A browser with no data yet shows the starter examples. While they are untouched
+and a backup already exists, nothing is written and the header shows **Not
+saved**. Open **History** to bring your data into that browser.
 
 The header shows what autosave is doing: **Saved 10:12** (hover to see the
 file path), **Saving…**, **Autosave failed** (hover for the reason), or
@@ -105,23 +109,22 @@ file into `history/`).
 
 | How you run Clarity | Autosave |
 |---|---|
-| Desktop app (Electron) | Yes, writes to `C:\Abyss\Clarity\backups-desktop` (or `<project>/backups-desktop` when run from source) |
-| `npm run dev` (dev server) | Yes, but to `<project>/backups-web`, never here |
+| Desktop app (Electron) | Yes, writes to `C:\Abyss\Clarity\backups` (or `<project>/backups` when run from source) |
+| `npm run dev` (dev server) | Yes, writes to `<project>/backups` |
 | Plain browser / Android | No, a web page cannot write to folders on disk; use **Export** |
 
-**This folder belongs to the desktop app.** The dev server and the desktop
-app each keep their own copy of your data (in separate browser storage), so
-the dev server saves to `backups-web/` instead. Otherwise the two would
-overwrite each other's backups here.
+**The two apps share this folder, not their data.** Each keeps its own copy in
+its own browser storage, and `exports/` holds whichever saved last. To bring one
+app up to date with the other, open **History** and go back to that version.
+Both also share one history, so old versions are cleaned up sooner.
 
 To use different folders, set `CLARITY_BACKUP_DIR` (desktop app) or
 `CLARITY_DEV_BACKUP_DIR` (dev server).
 
 ## Git
 
-`exports/` contents and the whole `backups-web/` folder are ignored by git
-(`.gitignore`) because they hold personal data and change on every edit.
-`imports/` is tracked.
+`exports/` and `imports/` are ignored by git (`.gitignore`) because they hold
+personal data.
 
 ## Code
 

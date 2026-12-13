@@ -160,6 +160,36 @@ const sampleState: ProductivityState = {
   notes: '',
 };
 
+// What the user can change, without the parts that differ per browser: random
+// ids, the sample wave's dates (it starts "today"), open tab and open/closed state.
+// A wave's tasks read the same whether it holds references or snapshots.
+function comparableData(state: ProductivityState): string {
+  const task = (t: Omit<SubCategory, 'isExpanded'>) => [
+    t.id, t.title, t.comments, t.status, t.completion, t.importance, t.isHighlighted, t.completedAt ?? null,
+  ];
+  const tasks = state.categories.flatMap((c) => c.subCategories);
+  // The goal editor adds paragraph tags just by opening a goal
+  const text = (html: string) => html.replace(/<\/?p>/g, '');
+  return JSON.stringify({
+    goals: state.goals.map((g) => [text(g.content), g.drawing ?? null]),
+    categories: state.categories.map((c) => [c.name, c.color, c.subCategories.map(task)]),
+    waves: state.waves.map((w) => [
+      w.name,
+      w.majorGoals,
+      w.retrospective,
+      Date.parse(w.endDate) - Date.parse(w.startDate),
+      [...w.subCategoryRefs.map((r) => tasks.find((t) => t.id === r.subCategoryId)), ...w.subCategorySnapshots]
+        .flatMap((t) => (t ? [task(t)] : [])),
+    ]),
+    notes: state.notes,
+  });
+}
+
+/** True while the data is still the untouched sample a new browser starts with. */
+export function isStarterData(state: ProductivityState): boolean {
+  return comparableData(state) === comparableData(sampleState);
+}
+
 // Store actions interface
 interface ProductivityActions {
   // Tab navigation
