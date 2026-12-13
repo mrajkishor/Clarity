@@ -25,10 +25,10 @@ dist-ssr
 *.sw?
 
 # Clarity backups, imports and exports are personal data: never commit them
-backups-desktop/exports/
-backups-desktop/imports/
-backups-web/
+backups-web/exports/
+backups-web/imports/
 # Their old names, still on disk in older clones
+backups-desktop/
 backupJson/exports/
 backupJson/imports/
 backupJson-dev/

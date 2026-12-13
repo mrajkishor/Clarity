@@ -8,8 +8,8 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 const { writeAutosave, writeSavedFile, listHistory, readHistoryFile } = createRequire(import.meta.url)("./desktop/autosave-writer.js");
 
 // Autosave folder for the dev server (see desktop/autosave-writer.js for the layout).
-// The dev server keeps its own data (separate browser storage from the desktop app),
-// so it must not write into backups-desktop/, which belongs to the desktop app.
+// The desktop app uses the same folder, so both list the same History and files.
+// Each still keeps its own data in its own browser storage.
 // Override it with the CLARITY_DEV_BACKUP_DIR environment variable.
 const BACKUP_DIR = process.env.CLARITY_DEV_BACKUP_DIR || path.resolve("./backups-web");
 

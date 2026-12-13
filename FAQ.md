@@ -157,16 +157,11 @@ No. Only what is in the one file moves. The new computer starts its own list.
 
 **You do not need to open these folders.** This part is for when you are curious.
 
-### Why are there two folders, `backups-desktop` and `backups-web`?
+### Do the desktop app and the web app use the same folder?
 
-So that trying things out cannot spoil your real work.
+Yes, on a computer that has the project: both use `backups-web` inside the Clarity project folder. Each app still keeps its own data. To get what you did in one into the other, open **History** and pick that version.
 
-| Folder | Belongs to |
-| --- | --- |
-| `backups-desktop` | Desktop app |
-| `backups-web` | Web app (`npm run dev`), inside the Clarity project folder |
-
-The installed desktop app uses `Documents\Clarity\backupJson` instead. On a computer that has the project at `C:\Abyss\Clarity`, it uses `backups-desktop` there.
+On other computers the installed desktop app uses `Documents\Clarity\backupJson`.
 
 ### What are `exports` and `imports` inside them?
 

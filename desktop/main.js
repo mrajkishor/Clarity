@@ -4,7 +4,7 @@ const fs = require("fs");
 const { writeAutosave, listHistory, readHistoryFile } = require("./autosave-writer");
 
 // Autosave folder (see autosave-writer.js for the layout). In the project it is
-// backups-desktop/; installed copies keep the older Documents/Clarity/backupJson
+// backups-web/, shared with the web app; installed copies keep the older Documents/Clarity/backupJson
 // so that nobody's existing backups go missing.
 // Override it with the CLARITY_BACKUP_DIR environment variable.
 // An installed app uses the project folder when this PC has one (the
@@ -12,11 +12,11 @@ const { writeAutosave, listHistory, readHistoryFile } = require("./autosave-writ
 const PROJECT_DIR = "C:\\Abyss\\Clarity";
 const installedBackupDir = () =>
   fs.existsSync(PROJECT_DIR)
-    ? path.join(PROJECT_DIR, "backups-desktop")
+    ? path.join(PROJECT_DIR, "backups-web")
     : path.join(app.getPath("documents"), "Clarity", "backupJson");
 const BACKUP_DIR =
   process.env.CLARITY_BACKUP_DIR ||
-  (app.isPackaged ? installedBackupDir() : path.join(__dirname, "../backups-desktop"));
+  (app.isPackaged ? installedBackupDir() : path.join(__dirname, "../backups-web"));
 
 ipcMain.handle("clarity:autosave", (_event, fileName, json) => {
   try {
