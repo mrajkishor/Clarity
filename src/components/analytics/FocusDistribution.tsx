@@ -1,3 +1,4 @@
+import { workedOn } from '@/lib/waveStats';
 import { useMemo } from 'react';
 import { useProductivity } from '@/store/productivityStore';
 import { normalizeColor } from '@/components/ui/ColorPicker';
@@ -21,7 +22,7 @@ export function FocusDistribution() {
       const status = getWaveStatus(wave.id);
       if (status !== 'completed') return;
 
-      wave.subCategorySnapshots.forEach(snapshot => {
+      wave.subCategorySnapshots.filter(s => workedOn(s, wave)).forEach(snapshot => {
         const existing = categoryMap.get(snapshot.categoryId);
         if (existing) {
           existing.count++;
@@ -42,7 +43,8 @@ export function FocusDistribution() {
 
       wave.subCategoryRefs.forEach(ref => {
         const category = state.categories.find(c => c.id === ref.categoryId);
-        if (!category) return;
+        const task = category?.subCategories.find(s => s.id === ref.subCategoryId);
+        if (!category || !task || !workedOn(task, wave)) return;
 
         const existing = categoryMap.get(ref.categoryId);
         if (existing) {
@@ -100,7 +102,7 @@ export function FocusDistribution() {
           ))}
         </div>
         <p className="text-xs text-muted-foreground text-center">
-          Where your energy went across {distribution.total} tasks
+          Where your energy went across {distribution.total} tasks you worked on
         </p>
       </div>
 

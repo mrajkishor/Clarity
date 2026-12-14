@@ -38,6 +38,22 @@ export function isRitualCategory(category: Category): boolean {
   return name === 'ritual' || name === 'rituals';
 }
 
+// A new wave starts its rituals afresh
+function resetRitual<T extends Pick<SubCategory, 'status' | 'completion' | 'completedAt'>>(task: T): T {
+  if (task.status === 'cancelled') return task;
+  return {
+    ...task,
+    status: task.status === 'done' ? 'in-progress' : task.status,
+    completion: 0,
+    completedAt: undefined,
+  };
+}
+
+const resetRituals = (categories: Category[]): Category[] =>
+  categories.map((cat) =>
+    isRitualCategory(cat) ? { ...cat, subCategories: cat.subCategories.map(resetRitual) } : cat
+  );
+
 // Helper to validate wave date overlap
 export function validateWaveDates(
   waves: Wave[],
@@ -336,6 +352,7 @@ export const useProductivityStore = create<ProductivityStore>()(
                   if (sub.id !== subCategoryId) return sub;
                   const next = { ...sub, ...updates };
                   if (updates.status === 'done' && sub.status !== 'done') {
+                    next.completion = 1;
                     next.completedAt = new Date().toISOString();
                   } else if (updates.status && updates.status !== 'done') {
                     next.completedAt = undefined;
@@ -379,6 +396,8 @@ export const useProductivityStore = create<ProductivityStore>()(
       
       // Wave actions
       addWave: (wave) => {
+        // Freeze waves that have ended before any ritual is set back
+        get().refreshWaveStatuses();
         const state = get();
         const validation = validateWaveDates(state.waves, wave.startDate, wave.endDate);
         
@@ -386,10 +405,8 @@ export const useProductivityStore = create<ProductivityStore>()(
           return { success: false, error: validation.error };
         }
 
-        const dataMode: Wave['dataMode'] =
-          computeWaveStatus({ ...wave, id: '', isExpanded: true, dataMode: 'reference', subCategoryRefs: [], subCategorySnapshots: [] }) === 'in-progress'
-            ? 'reference'
-            : 'snapshot';
+        const status = computeWaveStatus({ ...wave, id: '', isExpanded: true, dataMode: 'reference', subCategoryRefs: [], subCategorySnapshots: [] });
+        const dataMode: Wave['dataMode'] = status === 'in-progress' ? 'reference' : 'snapshot';
 
         // Every new wave starts with all Ritual tasks attached
         const ritualCategories = state.categories.filter(isRitualCategory);
@@ -397,7 +414,7 @@ export const useProductivityStore = create<ProductivityStore>()(
           cat.subCategories.map((sub) => ({ subCategoryId: sub.id, categoryId: cat.id }))
         );
         const ritualSnapshots: SubCategorySnapshot[] = ritualCategories.flatMap((cat) =>
-          cat.subCategories.map((sub) => ({
+          cat.subCategories.map((sub) => status === 'planned' ? resetRitual(sub) : sub).map((sub) => ({
             id: sub.id,
             title: sub.title,
             comments: sub.comments,
@@ -419,9 +436,11 @@ export const useProductivityStore = create<ProductivityStore>()(
           dataMode,
           subCategoryRefs: dataMode === 'reference' ? ritualRefs : [],
           subCategorySnapshots: dataMode === 'snapshot' ? ritualSnapshots : [],
+          ...(status === 'planned' && { resetRituals: true }),
         };
 
         set((state) => ({
+          categories: status === 'in-progress' ? resetRituals(state.categories) : state.categories,
           waves: [...state.waves, newWave],
         }));
 
@@ -473,6 +492,9 @@ export const useProductivityStore = create<ProductivityStore>()(
         
         if (!wave) return;
         
+        // A planned wave may have started since the last refresh
+        get().refreshWaveStatuses();
+
         const status = computeWaveStatus(wave);
 
         if (status !== 'in-progress') {
@@ -510,8 +532,8 @@ export const useProductivityStore = create<ProductivityStore>()(
         const state = get();
         const store = get();
         
-        set({
-          waves: state.waves.map((wave) => {
+        let plannedStarted = false;
+        const waves = state.waves.map((wave) => {
             const newStatus = computeWaveStatus(wave);
             const currentMode = wave.dataMode;
             
@@ -561,17 +583,30 @@ export const useProductivityStore = create<ProductivityStore>()(
                 })
                 .filter((r): r is WaveSubCategoryRef => r !== null);
 
+              // Keep tasks added while the wave had started but was still a snapshot
+              const added = wave.subCategoryRefs.filter(
+                (ref) => !refs.some((r) => r.subCategoryId === ref.subCategoryId)
+              );
+
+              if (wave.resetRituals) plannedStarted = true;
+
               return {
                 ...wave,
+                resetRituals: undefined,
                 dataMode: 'reference' as const,
-                subCategoryRefs: refs,
+                subCategoryRefs: [...refs, ...added],
                 subCategorySnapshots: [],
               };
             }
             
             return wave;
-          }),
         });
+
+        // Nothing to change on most checks
+        if (waves.some((wave, i) => wave !== state.waves[i])) {
+          // Ended waves were copied above, so they keep what their rituals said
+          set({ waves, categories: plannedStarted ? resetRituals(state.categories) : state.categories });
+        }
       },
 
       convertWaveToSnapshot: (waveId) => {
@@ -672,13 +707,17 @@ export const useProductivityStore = create<ProductivityStore>()(
         };
       },
       
-      restoreFromBackup: (newState) => set({
-        activeTab: newState.activeTab,
-        goals: newState.goals || [],
-        categories: newState.categories,
-        waves: newState.waves,
-        notes: newState.notes || '',
-      }),
+      restoreFromBackup: (newState) => {
+        set({
+          activeTab: newState.activeTab,
+          goals: newState.goals || [],
+          categories: newState.categories,
+          waves: newState.waves,
+          notes: newState.notes || '',
+        });
+        // Waves in an older backup may have started or ended since
+        get().refreshWaveStatuses();
+      },
       
       resetToDefault: () => set(defaultState),
     }),

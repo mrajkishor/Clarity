@@ -1,3 +1,4 @@
+import { doneInWave, inWaveScope } from '@/lib/waveStats';
 import { useMemo } from 'react';
 import {
   ResponsiveContainer,
@@ -24,14 +25,15 @@ export function VelocityChart() {
       .filter((wave) => getWaveStatus(wave.id) !== 'planned')
       .sort((a, b) => a.startDate.localeCompare(b.startDate))
       .map((wave) => {
-        const tasks =
+        const tasks = (
           wave.dataMode === 'reference'
             ? wave.subCategoryRefs
                 .map((ref) => getSubCategory(ref.categoryId, ref.subCategoryId))
                 .filter((s): s is NonNullable<typeof s> => !!s)
-            : wave.subCategorySnapshots;
+            : wave.subCategorySnapshots
+        ).filter((t) => inWaveScope(t, wave));
 
-        const completed = tasks.filter((t) => t.status === 'done').length;
+        const completed = tasks.filter((t) => doneInWave(t, wave)).length;
         const remaining = Math.max(0, tasks.length - completed);
 
         return {

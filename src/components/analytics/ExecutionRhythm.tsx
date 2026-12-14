@@ -1,3 +1,4 @@
+import { doneInWave } from '@/lib/waveStats';
 import { useMemo } from 'react';
 import { useProductivity } from '@/store/productivityStore';
 import { parseISO, format, startOfMonth } from 'date-fns';
@@ -15,7 +16,7 @@ export function ExecutionRhythm() {
     const completedWaves = state.waves.filter(w => getWaveStatus(w.id) === 'completed');
     
     const totalTasks = completedWaves.reduce((sum, wave) => {
-      return sum + wave.subCategorySnapshots.filter(s => s.status === 'done').length;
+      return sum + wave.subCategorySnapshots.filter(s => doneInWave(s, wave)).length;
     }, 0);
     const avgTasksPerWave = completedWaves.length > 0 
       ? Math.round(totalTasks / completedWaves.length * 10) / 10 
@@ -29,7 +30,7 @@ export function ExecutionRhythm() {
       const monthLabel = format(endDate, 'MMM yyyy');
       
       const existing = monthlyMap.get(monthKey);
-      const tasksCompleted = wave.subCategorySnapshots.filter(s => s.status === 'done').length;
+      const tasksCompleted = wave.subCategorySnapshots.filter(s => doneInWave(s, wave)).length;
       
       if (existing) {
         existing.wavesCompleted++;

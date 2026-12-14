@@ -1,7 +1,7 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import { expect } from '@playwright/test';
 import { ClarityWorld } from '../support/world';
-import { seedState, readState, makeWave, resolveDate } from '../support/seed';
+import { seedState, readState, makeWave, makeCategory, makeSubCategory, resolveDate } from '../support/seed';
 
 function waveRow(world: ClarityWorld, name: string) {
   return world.page.locator('[data-testid="wave-item"]').filter({ hasText: name });
@@ -105,3 +105,76 @@ Then(/^"([^"]+)" should still start on (.+)$/, async function (this: ClarityWorl
 Then('the wave {string} should no longer be visible', async function (this: ClarityWorld, name: string) {
   await expect(waveRow(this, name)).toHaveCount(0);
 });
+
+// ---- Waves that started or ended while the app was closed ----
+
+const workCategory = () =>
+  makeCategory({
+    id: 'c1',
+    name: 'Work',
+    subCategories: [makeSubCategory({ id: 's1', title: 'Old task' }), makeSubCategory({ id: 's2', title: 'New task' })],
+  });
+
+const storedWave = async (world: ClarityWorld) => (await readState(world.page)).waves![0];
+
+Given('an ended wave still holds a live task', async function (this: ClarityWorld) {
+  const wave = makeWave({
+    name: 'Ended',
+    startDate: resolveDate('20 days ago'),
+    endDate: resolveDate('2 days ago'),
+    subCategoryRefs: [{ subCategoryId: 's1', categoryId: 'c1' }],
+  });
+  await seedState(this.page, { activeTab: 'waves', categories: [workCategory()], waves: [wave] });
+});
+
+Then('that wave should hold a snapshot of the task', async function (this: ClarityWorld) {
+  await expect.poll(async () => (await storedWave(this)).dataMode).toBe('snapshot');
+  const wave = await storedWave(this);
+  expect(wave.subCategoryRefs).toEqual([]);
+  expect((wave.subCategorySnapshots as { id: string }[]).map((s) => s.id)).toEqual(['s1']);
+});
+
+Given('a started wave still holds a snapshot and a task added since', async function (this: ClarityWorld) {
+  const wave = makeWave({
+    name: 'Started',
+    startDate: resolveDate('2 days ago'),
+    endDate: resolveDate('10 days from now'),
+    dataMode: 'snapshot',
+    subCategoryRefs: [{ subCategoryId: 's2', categoryId: 'c1' }],
+    subCategorySnapshots: [{ ...makeSubCategory({ id: 's1', title: 'Old task' }), categoryId: 'c1' }],
+  });
+  await seedState(this.page, { activeTab: 'waves', categories: [workCategory()], waves: [wave] });
+});
+
+Then('that wave should hold both tasks live', async function (this: ClarityWorld) {
+  await expect.poll(async () => (await storedWave(this)).dataMode).toBe('reference');
+  const wave = await storedWave(this);
+  expect(wave.subCategoryRefs!.map((r) => r.subCategoryId)).toEqual(['s1', 's2']);
+});
+
+Given('a ritual task marked done earlier', async function (this: ClarityWorld) {
+  const rituals = makeCategory({
+    id: 'c-rituals',
+    name: 'Rituals',
+    subCategories: [makeSubCategory({ id: 'r1', title: 'Exercise', status: 'done', completion: 1 })],
+  });
+  await seedState(this.page, { activeTab: 'waves', categories: [rituals], waves: [] });
+});
+
+When('I add the first wave', async function (this: ClarityWorld) {
+  await this.page.getByTestId('add-wave-button').click();
+});
+
+Then('the ritual task should be back in progress at 0 percent', async function (this: ClarityWorld) {
+  const task = async () => (await readState(this.page)).categories![0].subCategories[0];
+  await expect.poll(async () => (await task()).status).toBe('in-progress');
+  expect((await task()).completion).toBe(0);
+});
+
+When(
+  /^I move the end of "([^"]+)" to (.+) and (cancel|reopen)$/,
+  async function (this: ClarityWorld, name: string, end: string, answer: string) {
+    await waveRow(this, name).getByTestId('wave-end-date').fill(resolveDate(end));
+    await this.page.getByRole('alertdialog').getByRole('button', { name: new RegExp(answer, 'i') }).click();
+  }
+);

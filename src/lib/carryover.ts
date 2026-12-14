@@ -6,6 +6,19 @@ interface CarryoverInput {
   importance: TaskImportance;
 }
 
+/** The rules below in plain words, for the info button and the Help page */
+export const CARRYOVER_RULES: { when: string; result: string }[] = [
+  { when: 'Status is Done or Cancelled', result: 'No' },
+  { when: 'Status is Blocked', result: 'Yes – Blocked' },
+  { when: 'Progress is 100%', result: 'No' },
+  { when: 'Progress is 20% to 99%', result: 'Split' },
+  { when: 'Progress is under 20% and priority is High', result: 'Yes – Priority' },
+  { when: 'Anything else', result: 'Review' },
+];
+
+export const CARRYOVER_NOTE =
+  'The first rule that fits wins. It is only a suggestion: Clarity does not move tasks into the next wave for you.';
+
 /**
  * Computes the carryover suggestion for a sub-category based on:
  * 1. Status (blocked tasks always carry over)
@@ -13,7 +26,8 @@ interface CarryoverInput {
  * 3. Importance level
  * 
  * Decision rules (applied in order):
- * - If status is 'blocked' → 'yes-blocked'
+ * - If status is 'done' or 'cancelled' → 'no'
+ * - Else if status is 'blocked' → 'yes-blocked'
  * - Else if completion ≥ 100% → 'no'
  * - Else if completion ≥ 20% → 'split' (partial work done, split into next wave)
  * - Else if importance is 'high' → 'yes-priority'
@@ -21,6 +35,11 @@ interface CarryoverInput {
  */
 export function computeCarryoverSuggestion(input: CarryoverInput): CarryoverSuggestion {
   const { status, completion, importance } = input;
+
+  // Finished or dropped work is not carried, whatever its progress says
+  if (status === 'done' || status === 'cancelled') {
+    return 'no';
+  }
 
   // Rule 1: Blocked tasks always carry over
   if (status === 'blocked') {
@@ -96,6 +115,6 @@ export function getCarryoverLabel(suggestion: CarryoverSuggestion): string {
     case 'yes-priority':
       return 'Yes – Priority';
     case 'yes-deprioritized':
-      return 'Yes – Deprioritized';
+      return 'Review';
   }
 }

@@ -1,3 +1,4 @@
+import { doneInWave, inWaveScope } from '@/lib/waveStats';
 import { useMemo } from 'react';
 import { useProductivity } from '@/store/productivityStore';
 import { Wave } from '@/types/productivity';
@@ -10,7 +11,10 @@ interface WaveInsightCardProps {
 }
 
 function WaveInsightCard({ wave, status }: WaveInsightCardProps) {
-  const plannedDuration = differenceInDays(parseISO(wave.endDate), parseISO(wave.startDate));
+  // Both the first and the last day count
+  const plannedDuration = differenceInDays(parseISO(wave.endDate), parseISO(wave.startDate)) + 1;
+  const today = differenceInDays(new Date(), parseISO(wave.startDate)) + 1;
+  const elapsed = Math.min(Math.max(today / plannedDuration, 0), 1);
   
   // Count tasks based on data mode
   const taskCount = wave.dataMode === 'reference' 
@@ -19,9 +23,9 @@ function WaveInsightCard({ wave, status }: WaveInsightCardProps) {
   
   // Calculate completion ratio for snapshots
   const completionRatio = useMemo(() => {
-    if (wave.dataMode === 'snapshot' && wave.subCategorySnapshots.length > 0) {
-      const completed = wave.subCategorySnapshots.filter(s => s.status === 'done').length;
-      return completed / wave.subCategorySnapshots.length;
+    const tasks = wave.subCategorySnapshots.filter(s => inWaveScope(s, wave));
+    if (wave.dataMode === 'snapshot' && tasks.length > 0) {
+      return tasks.filter(s => doneInWave(s, wave)).length / tasks.length;
     }
     return 0;
   }, [wave]);
@@ -92,7 +96,7 @@ function WaveInsightCard({ wave, status }: WaveInsightCardProps) {
               )}
               style={{ 
                 width: status === 'completed' ? '100%' : 
-                       status === 'in-progress' ? '50%' : '0%' 
+                       status === 'in-progress' ? `${elapsed * 100}%` : '0%' 
               }}
             />
           </div>

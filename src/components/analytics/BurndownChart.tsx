@@ -1,3 +1,4 @@
+import { doneInWave, inWaveScope } from '@/lib/waveStats';
 import { useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
@@ -73,7 +74,7 @@ export function BurndownChart() {
   const chartData = useMemo(() => {
     if (!wave) return [];
 
-    const tasks: WaveTaskInfo[] =
+    const linked: WaveTaskInfo[] =
       wave.dataMode === 'reference'
         ? wave.subCategoryRefs
             .map((ref) => getSubCategory(ref.categoryId, ref.subCategoryId))
@@ -81,6 +82,7 @@ export function BurndownChart() {
             .map((s) => ({ status: s.status, completedAt: s.completedAt }))
         : wave.subCategorySnapshots.map((s) => ({ status: s.status, completedAt: s.completedAt }));
 
+    const tasks = linked.filter((t) => inWaveScope(t, wave));
     const total = tasks.length;
     if (total === 0) return [];
 
@@ -90,7 +92,7 @@ export function BurndownChart() {
     // Falls back to the wave's start date for 'done' tasks that predate
     // completedAt tracking, so legacy data still burns down correctly.
     const completionDates = tasks.map((t) => {
-      if (t.status !== 'done') return null;
+      if (!doneInWave(t, wave)) return null;
       return t.completedAt ? formatLocalISO(new Date(t.completedAt)) : wave.startDate;
     });
 
