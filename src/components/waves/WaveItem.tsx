@@ -375,7 +375,6 @@ export function WaveItem({ wave }: WaveItemProps) {
                         status={snapshot.status}
                         importance={snapshot.importance}
                         completion={snapshot.completion}
-                        readonly
                         onOpen={() => setOpenTaskId(snapshot.id)}
                       />
                     );
