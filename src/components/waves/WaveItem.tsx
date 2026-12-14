@@ -50,6 +50,8 @@ export function WaveItem({ wave }: WaveItemProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const status = computeWaveStatus(wave);
+  // A date change waiting for the user to agree to reopen a completed wave
+  const [pendingReopen, setPendingReopen] = useState<Partial<Wave> | null>(null);
 
   // How the tasks of this wave are laid out; remembered for the session
   const [taskView, setTaskView] = useState<TaskView>(() => {
@@ -102,6 +104,22 @@ export function WaveItem({ wave }: WaveItemProps) {
       }
     }
 
+    const next = { ...wave, ...updates };
+    const others = state.waves.filter((w) => w.id !== wave.id);
+    if (
+      status === 'completed' &&
+      wave.dataMode === 'snapshot' &&
+      computeWaveStatus(next) !== 'completed' &&
+      validateWaveDates(others, next.startDate, next.endDate).valid
+    ) {
+      setPendingReopen(updates);
+      return;
+    }
+
+    applyDates(updates);
+  };
+
+  const applyDates = (updates: Partial<Wave>) => {
     const result = dispatch({
       type: 'UPDATE_WAVE',
       payload: { id: wave.id, updates },
@@ -390,6 +408,18 @@ export function WaveItem({ wave }: WaveItemProps) {
           </div>
         </SheetContent>
       </Sheet>
+
+      <DeleteConfirmDialog
+        open={pendingReopen !== null}
+        onOpenChange={(open) => !open && setPendingReopen(null)}
+        onConfirm={() => {
+          if (pendingReopen) applyDates(pendingReopen);
+          setPendingReopen(null);
+        }}
+        title="Reopen this wave?"
+        description="Its frozen record of the tasks will be replaced by the tasks as they are now."
+        confirmLabel="Reopen"
+      />
 
       <DeleteConfirmDialog
         open={showDeleteConfirm}

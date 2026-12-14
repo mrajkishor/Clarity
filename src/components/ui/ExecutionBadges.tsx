@@ -8,7 +8,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { formatCompletion, normalizeCompletion, getCarryoverLabel } from '@/lib/carryover';
+import { formatCompletion, normalizeCompletion, getCarryoverLabel, CARRYOVER_RULES, CARRYOVER_NOTE } from '@/lib/carryover';
+import { Info } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 // Status Badge Component
 interface StatusBadgeProps {
@@ -262,7 +264,7 @@ const carryoverConfig: Record<CarryoverSuggestion, { className: string }> = {
   },
 };
 
-export function CarryoverBadge({ suggestion }: CarryoverBadgeProps) {
+function CarryoverLabel({ suggestion }: CarryoverBadgeProps) {
   const config = carryoverConfig[suggestion];
   const label = getCarryoverLabel(suggestion);
 
@@ -275,6 +277,41 @@ export function CarryoverBadge({ suggestion }: CarryoverBadgeProps) {
       title="Suggested carryover to next wave"
     >
       {label}
+    </span>
+  );
+}
+
+function CarryoverInfo() {
+  return (
+    <Popover>
+      <PopoverTrigger
+        type="button"
+        aria-label="Carryover rules"
+        data-testid="carryover-info"
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:text-foreground touch-manipulation"
+      >
+        <Info className="h-3.5 w-3.5" />
+      </PopoverTrigger>
+      <PopoverContent className="w-72 text-xs" data-testid="carryover-rules">
+        <p className="mb-2 text-sm font-medium">Carryover rules</p>
+        <ol className="list-decimal space-y-1 pl-4">
+          {CARRYOVER_RULES.map(({ when, result }) => (
+            <li key={when}>
+              {when}: <b>{result}</b>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-2 text-muted-foreground">{CARRYOVER_NOTE}</p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function CarryoverBadge({ suggestion }: CarryoverBadgeProps) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <CarryoverLabel suggestion={suggestion} />
+      <CarryoverInfo />
     </span>
   );
 }

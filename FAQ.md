@@ -3,6 +3,7 @@
 Think of Clarity as a **notebook for your plans**. It lives on your computer.
 
 - [The basics](#the-basics)
+- [Rules](#rules)
 - [Saving](#saving)
 - [Going back](#going-back)
 - [Moving to another computer](#moving-to-another-computer)
@@ -45,6 +46,50 @@ No.
 ### Who can see my plans?
 
 Clarity does not send your plans anywhere. Anyone who can use your computer, or who has one of your backup files, can read them. See [PRIVACY.md](PRIVACY.md).
+
+---
+
+## Rules
+
+### What are the rules for waves?
+
+- A wave has a start date and an end date. The start cannot be after the end.
+- Two waves cannot share a day, so only one wave can be in progress.
+- **Planned** means it has not started. **In Progress** means today is inside its dates. **Completed** means the end date has passed.
+- A new wave is 15 days long. It starts today, or the day after your last wave ends. You can change both dates.
+- You can add tasks only while a wave is **In Progress**.
+- Clarity asks you before it deletes a wave.
+
+### What are the rules for completed waves?
+
+- A completed wave is a frozen copy (**Snapshot**) of its tasks: status, progress, priority and notes.
+- Clarity takes that copy when the wave ends, or the next time you open the app after that.
+- Changing or deleting a task later does not change the wave.
+- You cannot add tasks to it.
+- You can still edit its name, dates, Major Goals and Retrospective.
+- If you move its end date to today or later, Clarity asks before reopening it. Reopening swaps the frozen copy for the tasks as they are now, and deleted tasks drop out.
+
+### What does Carryover mean?
+
+It suggests whether a task should go into your next wave.
+
+| Order | When | Carryover |
+| --- | --- | --- |
+| 1 | Status is Done or Cancelled | No |
+| 2 | Status is Blocked | Yes – Blocked |
+| 3 | Progress is 100% | No |
+| 4 | Progress is 20% to 99% | Split |
+| 5 | Progress is under 20% and priority is High | Yes – Priority |
+| 6 | Anything else | Review |
+
+The first rule that fits wins. It is only a suggestion: Clarity does not move tasks into the next wave for you.
+
+### What are the rules for tasks?
+
+- Every task belongs to a category.
+- Marking a task **Done** also sets its **Progress** to 100%.
+- Deleting a task or category also removes it from waves that are still Live.
+- Tasks in a category named **Ritual** or **Rituals** are added to every new wave. They start it at 0%, and Done ones go back to In Progress.
 
 ---
 

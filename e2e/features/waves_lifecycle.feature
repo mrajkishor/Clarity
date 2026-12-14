@@ -45,3 +45,23 @@ Feature: Rolling Wave Lifecycle
     When I click delete on "Disposable Wave"
     And I confirm the deletion in the dialog
     Then the wave "Disposable Wave" should no longer be visible
+
+  Scenario: An ended wave is frozen as soon as the app opens
+    Given an ended wave still holds a live task
+    Then that wave should hold a snapshot of the task
+
+  Scenario: A planned wave that has started keeps its tasks
+    Given a started wave still holds a snapshot and a task added since
+    Then that wave should hold both tasks live
+
+  Scenario: A new wave starts its rituals afresh
+    Given a ritual task marked done earlier
+    When I add the first wave
+    Then the ritual task should be back in progress at 0 percent
+
+  Scenario: Reopening a completed wave asks first
+    Given a wave "Closed Wave" exists from 20 days ago to 2 days ago
+    When I move the end of "Closed Wave" to 10 days from now and cancel
+    Then the wave "Closed Wave" should show status "completed"
+    When I move the end of "Closed Wave" to 10 days from now and reopen
+    Then the wave "Closed Wave" should show status "in-progress"

@@ -115,6 +115,8 @@ export interface Wave {
   isExpanded: boolean;
   // Data mode determines how sub-categories are stored
   dataMode: WaveDataMode;
+  /** Planned wave: set Ritual tasks back to not done when it starts */
+  resetRituals?: boolean;
   // Only one of these should be populated based on dataMode
   subCategoryRefs: WaveSubCategoryRef[]; // Used when dataMode === 'reference'
   subCategorySnapshots: SubCategorySnapshot[]; // Used when dataMode === 'snapshot'
