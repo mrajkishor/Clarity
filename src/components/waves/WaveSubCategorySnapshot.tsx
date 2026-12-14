@@ -6,7 +6,6 @@ import {
   CarryoverBadge,
 } from '@/components/ui/ExecutionBadges';
 import { computeCarryoverSuggestion } from '@/lib/carryover';
-import { taskSurface } from '@/lib/taskSurface';
 import { formatCompletion } from '@/lib/carryover';
 import { Lock } from 'lucide-react';
 
@@ -27,10 +26,8 @@ export function WaveSubCategorySnapshot({ snapshot }: WaveSubCategorySnapshotPro
     return doc.body.textContent || '';
   };
 
-  const surface = taskSurface(snapshot.categoryColor, snapshot.status);
-
   return (
-    <div {...surface} className={`${surface.className} group rounded-lg p-4`}>
+    <div className="group bg-card/50 border border-border/50 rounded-lg p-4 opacity-80">
       {/* Header row */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">

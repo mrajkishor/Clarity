@@ -11,7 +11,6 @@ import {
   CarryoverBadge,
 } from '@/components/ui/ExecutionBadges';
 import { computeCarryoverSuggestion } from '@/lib/carryover';
-import { taskSurface } from '@/lib/taskSurface';
 
 interface WaveSubCategoryRefProps {
   waveId: string;
@@ -65,10 +64,8 @@ export function WaveSubCategoryRef({ waveId, reference }: WaveSubCategoryRefProp
     });
   };
 
-  const surface = taskSurface(category.color, subCategory.status);
-
   return (
-    <div {...surface} className={`${surface.className} group rounded-lg p-4 animate-fade-in`}>
+    <div className="group bg-card border border-border rounded-lg p-4 animate-fade-in">
       {/* Header row */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">

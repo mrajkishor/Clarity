@@ -3,7 +3,7 @@ import { ColorDot } from '@/components/ui/ColorPicker';
 import { StatusBadge, ImportanceBadge } from '@/components/ui/ExecutionBadges';
 import { Button } from '@/components/ui/button';
 import { formatCompletion } from '@/lib/carryover';
-import { taskSurface } from '@/lib/taskSurface';
+import { cn } from '@/lib/utils';
 
 interface WaveTaskTileProps {
   title: string;
@@ -12,18 +12,20 @@ interface WaveTaskTileProps {
   status: Parameters<typeof StatusBadge>[0]['status'];
   importance: Parameters<typeof ImportanceBadge>[0]['importance'];
   completion: number;
+  readonly?: boolean;
   onOpen: () => void;
 }
 
 /** A task of the wave as a compact tile. Open shows the full item in a side panel. */
-export function WaveTaskTile({ title, categoryName, color, status, importance, completion, onOpen }: WaveTaskTileProps) {
+export function WaveTaskTile({ title, categoryName, color, status, importance, completion, readonly, onOpen }: WaveTaskTileProps) {
   const pct = Math.round(Math.min(1, Math.max(0, completion || 0)) * 100);
-  const surface = taskSurface(color, status);
   return (
     <div
       data-testid="wave-task-tile"
-      {...surface}
-      className={`${surface.className} flex h-full flex-col rounded-lg p-3 shadow-sm`}
+      className={cn(
+        'flex h-full flex-col rounded-lg border bg-card p-3 shadow-sm',
+        readonly ? 'border-border/50 opacity-80' : 'border-border'
+      )}
     >
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
         <ColorDot color={color} />

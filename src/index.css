@@ -577,32 +577,3 @@ body:has([data-fullscreen-host]) header,
 body:has([data-fullscreen-host]) nav {
   z-index: 0 !important;
 }
-
-/* Tasks inside a wave: category colour as tint and edge, status as pattern.
-   Tints stay faint so text keeps its contrast in light and dark. */
-@layer components {
-  .task-surface {
-    background-color: color-mix(in srgb, var(--task-color) 16%, hsl(var(--card)));
-    border: 1px solid color-mix(in srgb, var(--task-color) 45%, transparent);
-    border-left: 6px solid var(--task-color);
-  }
-  /* diagonal stripes */
-  .task-surface[data-status='blocked'] {
-    background-image: repeating-linear-gradient(45deg, hsl(var(--status-blocked) / 0.16) 0 6px, transparent 6px 14px);
-  }
-  /* dots */
-  .task-surface[data-status='on-hold'] {
-    background-image: radial-gradient(hsl(var(--status-on-hold) / 0.4) 1.5px, transparent 2px);
-    background-size: 12px 12px;
-  }
-  /* level lines */
-  .task-surface[data-status='done'] {
-    background-image: repeating-linear-gradient(0deg, hsl(var(--status-done) / 0.16) 0 2px, transparent 2px 9px);
-  }
-  /* cross-hatch */
-  .task-surface[data-status='cancelled'] {
-    background-image:
-      repeating-linear-gradient(45deg, hsl(var(--muted-foreground) / 0.14) 0 1px, transparent 1px 9px),
-      repeating-linear-gradient(-45deg, hsl(var(--muted-foreground) / 0.14) 0 1px, transparent 1px 9px);
-  }
-}
