@@ -196,7 +196,7 @@ function LinkButton({ editor }: { editor: Editor }) {
 
 function Toolbar({ editor }: { editor: Editor }) {
   return (
-    <div className="flex flex-wrap items-center gap-0.5 p-1.5 border-b border-border bg-secondary/30">
+    <div className="flex flex-nowrap sm:flex-wrap items-center gap-0.5 p-1.5 border-b border-border bg-secondary/30 overflow-x-auto sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0">
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleBold().run()}
         isActive={editor.isActive('bold')}

@@ -10,6 +10,12 @@ and this project adheres to Semantic Versioning.
 
 ---
 
+## [1.4.1] - 2026-12-15
+### Changed
+- Phone layout: the editor toolbar stays on one row and scrolls sideways, the wave filters sit in a tidy 2 × 2 grid, and goal names look like names (with a pencil to show they can be edited)
+
+---
+
 ## [1.4.0] - 2026-12-15
 ### Added
 - History: click a change to see everything that changed, in a git-style diff

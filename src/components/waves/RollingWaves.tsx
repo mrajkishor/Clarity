@@ -156,7 +156,7 @@ export function RollingWaves() {
           className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 mb-3 sm:mb-4"
           data-testid="wave-controls"
         >
-          <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1 sm:pb-0" role="group" aria-label="Filter waves by status">
+          <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap" role="group" aria-label="Filter waves by status">
             {STATUS_FILTERS.map((f) => (
               <button
                 key={f.value}
@@ -165,7 +165,7 @@ export function RollingWaves() {
                 aria-pressed={statusFilter === f.value}
                 data-testid={`wave-filter-${f.value}`}
                 className={cn(
-                  'shrink-0 inline-flex items-center gap-1.5 h-9 sm:h-8 px-3 rounded-full border text-xs sm:text-sm font-medium transition-colors touch-manipulation',
+                  'shrink-0 inline-flex items-center justify-center gap-1.5 h-10 sm:h-8 px-3 rounded-full border text-xs sm:text-sm font-medium transition-colors touch-manipulation',
                   statusFilter === f.value
                     ? 'bg-brand text-brand-foreground border-transparent shadow-sm'
                     : 'bg-card/80 text-muted-foreground border-border hover:text-foreground hover:bg-secondary'
