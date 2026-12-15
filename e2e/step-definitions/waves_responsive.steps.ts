@@ -67,7 +67,7 @@ Then('the wave timeline should be fully inside the screen', async function (this
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(width);
 
-  // Nothing inside the timeline (runner, crate, dates, label) may poke out either
+  // Nothing inside the timeline (chart, dates, label) may poke out either
   const outside = await this.page.evaluate((w) => {
     const root = document.querySelector('[data-testid="wave-timeline"]')!;
     return [...root.querySelectorAll('*')].filter((el) => {
@@ -90,10 +90,12 @@ Then('the timeline label should say {string}', async function (this: ClarityWorl
 });
 
 Then(
-  'the timeline should show {int} carried tiles and {int} dropped tiles',
-  async function (this: ClarityWorld, carried: number, dropped: number) {
-    await expect(this.page.getByTestId('wave-tile-carried')).toHaveCount(carried);
-    await expect(this.page.getByTestId('wave-tile-dropped')).toHaveCount(dropped);
+  'the timeline should show {int} tasks to do and {int} done',
+  async function (this: ClarityWorld, remaining: number, done: number) {
+    const chart = this.page.getByTestId('wave-timeline');
+    await expect(chart).toHaveAttribute('data-remaining', String(remaining));
+    await expect(chart).toHaveAttribute('data-done', String(done));
+    await expect(this.page.getByTestId('wave-burndown')).toBeVisible();
   }
 );
 

@@ -1,7 +1,7 @@
 {
-  "name": "clarity v1.4.0",
+  "name": "clarity v1.4.1",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "type": "module",
   "author": {
     "name": "Rajkishor Maharana"

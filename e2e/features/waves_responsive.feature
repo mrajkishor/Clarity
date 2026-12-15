@@ -15,11 +15,11 @@ Feature: Waves page on phones and tablets
       | phone  |
       | tablet |
 
-  Scenario: Timeline shows where the runner is on a phone
+  Scenario: Timeline shows the burndown on a phone
     Given I am using a phone screen
     And a busy wave with 14 tasks and a very long name is open on the Waves tab
     Then the timeline label should say "Day 3 of 15"
-    And the timeline should show 11 carried tiles and 3 dropped tiles
+    And the timeline should show 11 tasks to do and 3 done
 
   Scenario: Date fields stay usable and aligned on a phone
     Given I am using a phone screen

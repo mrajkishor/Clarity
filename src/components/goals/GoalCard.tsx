@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Trash2, Type, PenTool } from 'lucide-react';
+import { Pencil, Trash2, Type, PenTool } from 'lucide-react';
 import { Goal } from '@/types/productivity';
 import { useProductivity } from '@/store/productivityStore';
 import { RichTextEditor } from '@/components/ui/RichTextEditor';
@@ -66,8 +66,9 @@ export function GoalCard({ goal, number }: GoalCardProps) {
             value={goal.name ?? ''}
             onChange={(name) => dispatch({ type: 'UPDATE_GOAL_NAME', payload: { id: goal.id, name } })}
             placeholder={goalName(goal.content)}
-            className="min-w-0 flex-1 truncate font-medium"
+            className="min-w-0 truncate font-medium not-italic text-foreground/80"
           />
+          <Pencil aria-hidden="true" className="w-3.5 h-3.5 shrink-0 self-center text-muted-foreground/60" />
         </div>
 
         <div className="mb-3 flex items-center justify-between gap-3">
