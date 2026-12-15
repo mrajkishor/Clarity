@@ -12,6 +12,7 @@ and this project adheres to Semantic Versioning.
 
 ## [1.4.1] - 2026-12-15
 ### Changed
+- Waves: the walking-person animation is replaced by a small burndown chart per wave: tasks left against the ideal pace, a marker for today, and "ahead of pace" / "behind pace" in words
 - Phone layout: the editor toolbar stays on one row and scrolls sideways, the wave filters sit in a tidy 2 × 2 grid, and goal names look like names (with a pencil to show they can be edited)
 
 ---
