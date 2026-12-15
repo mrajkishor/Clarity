@@ -263,7 +263,7 @@ export function WaveTimeline({ wave, className }: { wave: Wave; className?: stri
         <span className="shrink-0 md:hidden">{shortDate(t.start)}</span>
         <span
           className={cn(
-            'order-last basis-full px-2 sm:order-none sm:basis-auto sm:px-0 sm:flex-1 min-w-0 text-center font-medium sm:truncate',
+            'order-last basis-full px-2 sm:order-none sm:basis-auto sm:px-0 sm:flex-1 min-w-0 text-center font-medium',
             t.phase === 'running' && 'text-brand',
             t.phase === 'finished' && 'text-status-done'
           )}
