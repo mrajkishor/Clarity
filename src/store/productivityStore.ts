@@ -187,7 +187,7 @@ function comparableData(state: ProductivityState): string {
   // The goal editor adds paragraph tags just by opening a goal
   const text = (html: string) => html.replace(/<\/?p>/g, '');
   return JSON.stringify({
-    goals: state.goals.map((g) => [text(g.content), g.drawing ?? null]),
+    goals: state.goals.map((g) => [text(g.content), g.drawing ?? null, g.name ?? null]),
     categories: state.categories.map((c) => [c.name, c.color, c.subCategories.map(task)]),
     waves: state.waves.map((w) => [
       w.name,
@@ -215,6 +215,7 @@ interface ProductivityActions {
   addGoal: (content?: string) => void;
   updateGoal: (id: string, content: string) => void;
   updateGoalDrawing: (id: string, drawing: string) => void;
+  updateGoalName: (id: string, name: string) => void;
   deleteGoal: (id: string) => void;
   
   // Notes actions
@@ -280,6 +281,12 @@ export const useProductivityStore = create<ProductivityStore>()(
         ),
       })),
       
+      updateGoalName: (id, name) => set((state) => ({
+        goals: state.goals.map((goal) =>
+          goal.id === id ? { ...goal, name: name.trim() || undefined } : goal
+        ),
+      })),
+
       updateGoalDrawing: (id, drawing) => set((state) => ({
         goals: state.goals.map((goal) =>
           goal.id === id ? { ...goal, drawing } : goal
@@ -751,6 +758,9 @@ export function useProductivity() {
         break;
       case 'UPDATE_GOAL':
         store.updateGoal(action.payload.id, action.payload.content);
+        break;
+      case 'UPDATE_GOAL_NAME':
+        store.updateGoalName(action.payload.id, action.payload.name);
         break;
       case 'UPDATE_GOAL_DRAWING':
         store.updateGoalDrawing(action.payload.id, action.payload.drawing);

@@ -6,6 +6,7 @@
 export interface Goal {
   id: string;
   content: string; // Rich text HTML content
+  name?: string; // Title the user gave it; empty or missing uses the first line of content
   drawing?: string; // Excalidraw scene as JSON; empty or missing when there is none
 }
 

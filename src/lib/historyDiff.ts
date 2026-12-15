@@ -55,7 +55,9 @@ type Rec = Record<string, unknown>;
 function goalItems(data: Rec): Item[] {
   return list<Rec>(data.goals).map((g, i) => ({
     id: String(g.id ?? i),
-    text: clip(plain(g.content)) || '(empty goal)' + (g.drawing ? ' · has a drawing' : ''),
+    text:
+      (typeof g.name === 'string' && g.name ? `${g.name}: ` : '') +
+      (clip(plain(g.content)) || '(empty goal)' + (g.drawing ? ' · has a drawing' : '')),
   }));
 }
 

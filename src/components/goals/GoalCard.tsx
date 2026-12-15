@@ -5,6 +5,7 @@ import { useProductivity } from '@/store/productivityStore';
 import { RichTextEditor } from '@/components/ui/RichTextEditor';
 import { Button } from '@/components/ui/button';
 import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
+import { EditableText } from '@/components/ui/EditableText';
 import { cn } from '@/lib/utils';
 
 // Loaded only when a drawing is first shown
@@ -61,7 +62,12 @@ export function GoalCard({ goal, number }: GoalCardProps) {
           <span className="shrink-0 rounded-md bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand tabular-nums">
             Goal {number}
           </span>
-          <span className="min-w-0 truncate font-medium">{goalName(goal.content)}</span>
+          <EditableText
+            value={goal.name ?? ''}
+            onChange={(name) => dispatch({ type: 'UPDATE_GOAL_NAME', payload: { id: goal.id, name } })}
+            placeholder={goalName(goal.content)}
+            className="min-w-0 flex-1 truncate font-medium"
+          />
         </div>
 
         <div className="mb-3 flex items-center justify-between gap-3">
