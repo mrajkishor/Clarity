@@ -7,6 +7,8 @@ and this project adheres to Semantic Versioning.
 ---
 
 ## [Unreleased]
+### Added
+- The web app is a PWA: it can be installed from the browser and works offline. A new version is offered with a Reload button
 
 ---
 

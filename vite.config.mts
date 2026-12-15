@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 import { createRequire } from "module";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import fs from "fs";
+import crypto from "crypto";
 
 // Shared with the Electron app (CommonJS)
 const { writeAutosave, writeSavedFile, listHistory, readHistoryFile } = createRequire(import.meta.url)("./desktop/autosave-writer.js");
@@ -65,12 +67,29 @@ function clarityAutosave(): Plugin {
   };
 }
 
+// Gives every build its own offline cache name: the hash of the page it ships
+function clarityServiceWorker(): Plugin {
+  return {
+    name: "clarity-service-worker",
+    apply: "build",
+    closeBundle() {
+      const dist = path.resolve("./dist");
+      const sw = path.join(dist, "sw.js");
+      const page = path.join(dist, "index.html");
+      if (!fs.existsSync(sw) || !fs.existsSync(page)) return;
+      const hash = crypto.createHash("sha1").update(fs.readFileSync(page)).digest("hex").slice(0, 10);
+      fs.writeFileSync(sw, fs.readFileSync(sw, "utf8").replace("__BUILD__", hash));
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
   plugins: [
     react(),
     viteSingleFile(), // THIS IS THE KEY. Creating single file to ease asset loading in React Native WebView. By default it was required to load via server. Now direct index.html file can be loaded to browser with iife scripts/styles.
     clarityAutosave(),
+    clarityServiceWorker(),
   ],
   resolve: {
     alias: {
