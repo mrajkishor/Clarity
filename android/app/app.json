@@ -2,7 +2,7 @@
   "expo": {
     "name": "clarity",
     "slug": "clarity",
-    "version": "1.0.0",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "clarity",
@@ -20,7 +20,8 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.mrak331.clarity"
+      "package": "com.mrak331.clarity",
+      "versionCode": 14000
     },
     "web": {
       "output": "static",
