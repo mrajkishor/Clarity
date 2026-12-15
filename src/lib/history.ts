@@ -34,6 +34,8 @@ export interface HistoryEntry {
   /** Times this version was exported */
   exports: string[];
   summary?: BackupSummary;
+  /** Same data gives the same fingerprint, whichever list the file is in */
+  fingerprint?: string;
 }
 
 export interface HistoryListResult {
@@ -109,6 +111,16 @@ export interface Change {
 
 const plural = (n: number, word: string) =>
   `${n} ${n === 1 ? word : word === 'category' ? 'categories' : `${word}s`}`;
+
+/** Standard names for every counted item, in the order they are shown */
+export const ITEM_LABELS: { key: keyof BackupSummary; label: string }[] = [
+  { key: 'goals', label: 'Goals' },
+  { key: 'categories', label: 'Categories' },
+  { key: 'tasks', label: 'Tasks' },
+  { key: 'done', label: 'Completed tasks' },
+  { key: 'waves', label: 'Waves' },
+  { key: 'notes', label: 'Notes (characters)' },
+];
 
 /** Plain words for what changed between two versions: "Added 2 tasks" */
 export function describeChanges(current?: BackupSummary, previous?: BackupSummary): Change[] {

@@ -186,6 +186,8 @@ function readEntry(backupDir, folder, name) {
     source: valid ? backup.meta?.source : undefined,
     exports: valid ? backup.meta?.exports || [] : [],
     summary: valid ? summarize(backup.data) : undefined,
+    // Same data = same fingerprint, so a saved file can be matched to a change
+    fingerprint: valid ? fingerprint(backup.data) : undefined,
   };
 }
 
@@ -218,6 +220,13 @@ function readHistoryFile(backupDir, id) {
 function sameData(a, b) {
   const strip = (d) => JSON.stringify({ ...d, activeTab: undefined });
   return strip(a) === strip(b);
+}
+
+function fingerprint(data) {
+  return require("crypto")
+    .createHash("sha1")
+    .update(JSON.stringify({ ...data, activeTab: undefined }))
+    .digest("hex");
 }
 
 module.exports = { writeAutosave, writeSavedFile, pruneHistory, listHistory, readHistoryFile, BACKUP_FILE_PATTERN, HISTORY_KEEP_LATEST, HISTORY_KEEP_DAYS };
