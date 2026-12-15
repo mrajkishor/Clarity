@@ -10,6 +10,17 @@ and this project adheres to Semantic Versioning.
 
 ---
 
+## [1.4.0] - 2026-12-15
+### Added
+- History: click a change to see everything that changed, in a git-style diff
+- History: every change and saved file has a short code (`C-…` / `F-…`)
+- History: a Tree tab draws the whole history, with branches and merges; hover for a summary, click to jump to the item
+- History: saved files show their date and time, and are highlighted when they match a change
+- Goals: each goal shows "Goal 1", "Goal 2"… and a name you can edit; the default is the first line of the goal
+
+### Changed
+- Android app is built from the same web app, so it has every feature above
+
 ## [0.2.0] - 2025-12-24
 ### Added
 - About / How to Use page to guide first-time users
