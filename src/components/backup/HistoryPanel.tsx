@@ -46,6 +46,8 @@ import {
   restoreEntry,
   type HistoryEntry,
 } from '@/lib/history';
+import { HistoryTree } from '@/components/backup/HistoryTree';
+import { entryCode, type GraphNode } from '@/lib/historyGraph';
 import { diffBackups, type DiffSection } from '@/lib/historyDiff';
 import { cn } from '@/lib/utils';
 
@@ -169,6 +171,21 @@ function DiffView({ entry, previous }: { entry: HistoryEntry; previous?: History
   );
 }
 
+// Short code in front of each item: C-… for a change, F-… for a saved file
+function CodeTag({ code }: { code: string }) {
+  return (
+    <span
+      className={cn(
+        'mr-2 align-middle font-mono text-[11px] font-semibold rounded px-1.5 py-0.5',
+        code.startsWith('F') ? 'bg-brand-2/15 text-brand-2' : 'bg-brand/15 text-brand'
+      )}
+      data-testid="history-code"
+    >
+      {code}
+    </span>
+  );
+}
+
 type Pending = { entry: HistoryEntry; kind: 'undo' | 'version' | 'file' };
 
 export function HistoryPanel() {
@@ -181,6 +198,8 @@ export function HistoryPanel() {
   const [files, setFiles] = useState<HistoryEntry[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState('changes');
+  const [flash, setFlash] = useState<string | null>(null);
   const [detail, setDetail] = useState<{ entry: HistoryEntry; previous?: HistoryEntry } | null>(null);
 
   const status = useSyncExternalStore(subscribeAutosaveStatus, getAutosaveStatus);
@@ -243,6 +262,18 @@ export function HistoryPanel() {
 
   const previous = versions[1];
 
+  // Tree click: open the item's tab, scroll to it and light it up for a moment
+  const showItem = useCallback((node: GraphNode) => {
+    setTab(node.kind === 'change' ? 'changes' : 'files');
+    setFlash(node.code);
+    window.setTimeout(() => {
+      document
+        .getElementById(`history-item-${node.code}`)
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 60);
+    window.setTimeout(() => setFlash((f) => (f === node.code ? null : f)), 2200);
+  }, []);
+
   // Saved files and changes with the same data are the same moment: link them
   const links = useMemo(() => {
     const filesByPrint = new Map<string, HistoryEntry[]>();
@@ -302,14 +333,17 @@ export function HistoryPanel() {
               </div>
             </div>
           ) : (
-            <Tabs defaultValue="changes" className="flex-1 flex flex-col min-h-0">
+            <Tabs value={tab} onValueChange={setTab} className="flex-1 flex flex-col min-h-0">
               <HowItWorks />
-              <TabsList className="mx-5 grid grid-cols-2 h-10">
+              <TabsList className="mx-5 grid grid-cols-3 h-10">
                 <TabsTrigger value="changes" className="h-8">
                   Changes
                 </TabsTrigger>
                 <TabsTrigger value="files" className="h-8">
                   Saved files
+                </TabsTrigger>
+                <TabsTrigger value="tree" className="h-8" data-testid="history-tree-tab">
+                  Tree
                 </TabsTrigger>
               </TabsList>
 
@@ -348,6 +382,7 @@ export function HistoryPanel() {
                       return (
                         <li
                           key={v.id}
+                          id={`history-item-${entryCode(v)}`}
                           className="stagger-item relative pl-11 pb-3"
                           style={{ '--i': i } as React.CSSProperties}
                           data-testid="history-version"
@@ -370,7 +405,8 @@ export function HistoryPanel() {
                             className={cn(
                               'flex items-center gap-3 rounded-xl border px-3.5 py-3',
                               now ? 'border-brand/40 bg-brand/5' : 'border-border/60 bg-card/60',
-                              matched.length > 0 && 'border-brand-2/60 bg-brand-2/10 ring-1 ring-brand-2/40'
+                              matched.length > 0 && 'border-brand-2/60 bg-brand-2/10 ring-1 ring-brand-2/40',
+                              flash === entryCode(v) && 'ring-2 ring-brand animate-pulse'
                             )}
                             data-matched={matched.length > 0 || undefined}
                           >
@@ -381,7 +417,10 @@ export function HistoryPanel() {
                               title="See all changes"
                               data-testid="history-version-open"
                             >
-                              <span className="block font-medium leading-snug">{story.text}</span>
+                              <span className="block font-medium leading-snug">
+                                <CodeTag code={entryCode(v)} />
+                                {story.text}
+                              </span>
                               <span className="block text-sm text-muted-foreground" title={fullTime(v.timestamp)}>
                                 {describeTime(v.timestamp)}
                               </span>
@@ -463,9 +502,11 @@ export function HistoryPanel() {
                       return (
                       <li
                         key={f.id}
+                        id={`history-item-${entryCode(f)}`}
                         className={cn(
                           'stagger-item flex items-center gap-3 rounded-xl border px-3.5 py-3',
-                          match ? 'border-brand-2/60 bg-brand-2/10 ring-1 ring-brand-2/40' : 'border-border/60 bg-card/60'
+                          match ? 'border-brand-2/60 bg-brand-2/10 ring-1 ring-brand-2/40' : 'border-border/60 bg-card/60',
+                          flash === entryCode(f) && 'ring-2 ring-brand animate-pulse'
                         )}
                         style={{ '--i': i } as React.CSSProperties}
                       >
@@ -474,6 +515,7 @@ export function HistoryPanel() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="font-medium truncate" title={f.name}>
+                            <CodeTag code={entryCode(f)} />
                             {friendlyName(f.name)}
                           </p>
                           <p className="text-sm text-muted-foreground truncate" title={`${f.name} · ${describeTime(f.timestamp)}`}>
@@ -482,7 +524,7 @@ export function HistoryPanel() {
                           {match && (
                             <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-2">
                               <FileCheck2 className="w-3 h-3" />
-                              Same as the change from {describeTime(match.timestamp)}
+                              Same as {entryCode(match)} · {describeTime(match.timestamp)}
                             </p>
                           )}
                         </div>
@@ -502,6 +544,14 @@ export function HistoryPanel() {
                   </ul>
                 )}
               </TabsContent>
+
+              <TabsContent value="tree" className="flex-1 min-h-0 overflow-y-auto px-5 pb-6 mt-4">
+                {loaded && versions.length + files.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-10">Nothing yet. Make a change and it shows up here.</p>
+                ) : (
+                  <HistoryTree versions={versions} files={files} onOpen={showItem} />
+                )}
+              </TabsContent>
             </Tabs>
           )}
         </SheetContent>
@@ -512,7 +562,10 @@ export function HistoryPanel() {
           {detail && (
             <>
               <DialogHeader>
-                <DialogTitle className="font-serif text-xl font-medium">{storyOf(detail.entry).text}</DialogTitle>
+                <DialogTitle className="font-serif text-xl font-medium">
+                  <CodeTag code={entryCode(detail.entry)} />
+                  {storyOf(detail.entry).text}
+                </DialogTitle>
                 <DialogDescription>{fullTime(detail.entry.timestamp)}</DialogDescription>
               </DialogHeader>
               <DiffView entry={detail.entry} previous={detail.previous} />
@@ -527,7 +580,9 @@ export function HistoryPanel() {
                   </p>
                   <ul className="mt-1 text-muted-foreground">
                     {filesFor(detail.entry).map((f) => (
-                      <li key={f.id}>{fileTitle(f)}</li>
+                      <li key={f.id}>
+                        {entryCode(f)} · {fileTitle(f)}
+                      </li>
                     ))}
                   </ul>
                 </div>

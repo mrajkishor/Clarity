@@ -5,6 +5,7 @@ import { useProductivity } from '@/store/productivityStore';
 import { RichTextEditor } from '@/components/ui/RichTextEditor';
 import { Button } from '@/components/ui/button';
 import { DeleteConfirmDialog } from '@/components/ui/DeleteConfirmDialog';
+import { EditableText } from '@/components/ui/EditableText';
 import { cn } from '@/lib/utils';
 
 // Loaded only when a drawing is first shown
@@ -19,9 +20,22 @@ const VIEWS: { value: GoalView; label: string; Icon: typeof Type }[] = [
 
 interface GoalCardProps {
   goal: Goal;
+  /** Position in the list, shown as "Goal 1" */
+  number: number;
 }
 
-export function GoalCard({ goal }: GoalCardProps) {
+// First line of the goal as its name; empty goals get a default
+function goalName(html: string) {
+  const text = html
+    .replace(/<\/(p|div|li|h[1-6])>|<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .split('\n')
+    .map((l) => l.trim())
+    .find(Boolean);
+  return text ? (text.length > 60 ? `${text.slice(0, 59)}…` : text) : 'Untitled goal';
+}
+
+export function GoalCard({ goal, number }: GoalCardProps) {
   const { dispatch } = useProductivity();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -43,6 +57,18 @@ export function GoalCard({ goal }: GoalCardProps) {
     <>
       <div className="group relative overflow-clip bg-card/90 border border-border/80 rounded-xl p-4 sm:p-4 shadow-sm card-lift" data-testid="goal-card">
         <span aria-hidden="true" className="absolute left-0 top-4 bottom-4 w-[3px] rounded-r-full bg-brand-gradient opacity-60 group-hover:opacity-100 transition-opacity" />
+
+        <div className="mb-2 flex items-baseline gap-2 min-w-0" data-testid="goal-title">
+          <span className="shrink-0 rounded-md bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand tabular-nums">
+            Goal {number}
+          </span>
+          <EditableText
+            value={goal.name ?? ''}
+            onChange={(name) => dispatch({ type: 'UPDATE_GOAL_NAME', payload: { id: goal.id, name } })}
+            placeholder={goalName(goal.content)}
+            className="min-w-0 flex-1 truncate font-medium"
+          />
+        </div>
 
         <div className="mb-3 flex items-center justify-between gap-3">
           <div className="inline-flex rounded-lg border border-border bg-card/80 p-0.5" role="group" aria-label="Goal editor">
