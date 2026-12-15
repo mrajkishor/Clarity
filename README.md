@@ -54,6 +54,18 @@ Clarity is now available as a native **Windows desktop application**.
 
 Clarity is also coming to the Microsoft Store as **Clarity Waves**. Version 1.3.0 was submitted on 12 December 2026 and is in certification, which usually takes a few hours and can take up to 3 business days. The [Store page](https://apps.microsoft.com/detail/9PDBK9WKN25G) will work once it is published.
 
+### Install from the browser (PWA)
+
+When the web app is served over HTTPS (or from `localhost`), it can be installed like an app and keeps working offline:
+
+- **Chrome, Edge (desktop):** press **Install** in the header, or the install icon in the address bar.
+- **Android Chrome:** menu, **Install app** (or **Add to Home screen**).
+- **iPhone Safari:** Share, **Add to Home Screen**.
+
+The first visit saves a copy for offline use. After that the page is fetched from the network when you are online, so a new version arrives on its own, and Clarity asks before reloading to it. Your data stays in the browser's own storage and is never part of that copy. The Windows and Android apps already carry their own copy, so they skip all of this.
+
+To try it: `npm run build`, then `npm run preview`, and open http://localhost:4173. A service worker only runs in a production build, never in `npm run dev`.
+
 ### Notes
 
 - Windows only

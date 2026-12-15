@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { Download, Upload, AlertCircle, CheckCircle } from 'lucide-react';
+import { Download, Upload, AlertCircle, CheckCircle, MonitorSmartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { exportBackup, importBackup } from '@/lib/backup';
 import { historyAvailable } from '@/lib/history';
+import { useInstallPrompt } from '@/lib/pwa';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -17,6 +18,7 @@ import {
 
 export function BackupControls() {
   const { toast } = useToast();
+  const { canInstall, install } = useInstallPrompt();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -123,6 +125,20 @@ export function BackupControls() {
           <Upload className="h-4 w-4" />
           <span className="hidden sm:inline">Import</span>
         </Button>
+
+        {canInstall && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void install()}
+            className="hidden sm:inline-flex gap-1.5 h-8 px-3 touch-manipulation"
+            data-testid="install-app"
+            title="Install Clarity as an app"
+          >
+            <MonitorSmartphone className="h-4 w-4" />
+            <span className="hidden md:inline">Install</span>
+          </Button>
+        )}
 
         <input
           ref={fileInputRef}
