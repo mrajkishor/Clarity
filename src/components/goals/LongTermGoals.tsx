@@ -44,7 +44,7 @@ export function LongTermGoals() {
         ) : (
           state.goals.map((goal, i) => (
             <div key={goal.id} className="stagger-item" style={{ '--i': i } as React.CSSProperties}>
-              <GoalCard goal={goal} />
+              <GoalCard goal={goal} number={i + 1} />
             </div>
           ))
         )}
