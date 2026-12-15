@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ChevronDown,
   CloudOff,
   Copy,
+  FileCheck2,
   FileJson,
   History,
   Info,
@@ -32,6 +33,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ToastAction } from '@/components/ui/toast';
 import { useToast } from '@/hooks/use-toast';
 import { getAutosaveStatus, subscribeAutosaveStatus } from '@/lib/autosave';
@@ -39,10 +41,12 @@ import {
   describeChanges,
   describeTime,
   historyAvailable,
+  loadEntryData,
   listHistory,
   restoreEntry,
   type HistoryEntry,
 } from '@/lib/history';
+import { diffBackups, type DiffSection } from '@/lib/historyDiff';
 import { cn } from '@/lib/utils';
 
 // Folded away until asked for, so the list stays the first thing you see
@@ -102,6 +106,9 @@ function friendlyName(fileName: string) {
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
+// Most files are called "Backup", so the date and time make each one tell apart
+const fileTitle = (f: HistoryEntry) => `${friendlyName(f.name)} · ${fullTime(f.timestamp)}`;
+
 function storyOf(entry: HistoryEntry) {
   switch (entry.reason) {
     case 'import':
@@ -111,6 +118,55 @@ function storyOf(entry: HistoryEntry) {
     default:
       return { icon: Pencil, text: 'You made changes', tone: 'text-brand bg-brand/15' };
   }
+}
+
+// Every change between a copy and the one before it, like a git diff
+function DiffView({ entry, previous }: { entry: HistoryEntry; previous?: HistoryEntry }) {
+  const [state, setState] = useState<{ sections: DiffSection[] } | { error: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setState(null);
+    if (!previous) return;
+    Promise.all([loadEntryData(previous), loadEntryData(entry)])
+      .then(([before, after]) => !cancelled && setState({ sections: diffBackups(before, after) }))
+      .catch((e) => !cancelled && setState({ error: e instanceof Error ? e.message : 'Could not compare' }));
+    return () => {
+      cancelled = true;
+    };
+  }, [entry, previous]);
+
+  if (!previous) return null;
+  if (!state) return <p className="text-sm text-muted-foreground">Comparing…</p>;
+  if ('error' in state) return <p className="text-sm text-destructive">{state.error}</p>;
+  if (state.sections.length === 0) {
+    return <p className="text-sm text-muted-foreground">Nothing you can see changed (only small settings).</p>;
+  }
+  return (
+    <div className="max-h-[50vh] overflow-y-auto space-y-3 rounded-lg border border-border/60 bg-card/60 p-2 font-mono text-xs" data-testid="history-diff">
+      {state.sections.map((section) => (
+        <section key={section.title}>
+          <h3 className="px-1 pb-1 font-sans text-xs font-semibold text-muted-foreground">{section.title}</h3>
+          {section.lines.map((line, i) => (
+            <div
+              key={i}
+              className={cn(
+                'flex gap-2 rounded px-1.5 py-0.5 whitespace-pre-wrap break-words',
+                line.sign === '+' && 'bg-status-done/15 text-foreground',
+                line.sign === '-' && 'bg-destructive/15 text-foreground'
+              )}
+              data-sign={line.sign}
+            >
+              <span aria-hidden="true" className={cn('shrink-0 font-bold', line.sign === '+' ? 'text-status-done' : 'text-destructive')}>
+                {line.sign}
+              </span>
+              <span className="min-w-0">{line.text}</span>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
 }
 
 type Pending = { entry: HistoryEntry; kind: 'undo' | 'version' | 'file' };
@@ -125,6 +181,7 @@ export function HistoryPanel() {
   const [files, setFiles] = useState<HistoryEntry[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
+  const [detail, setDetail] = useState<{ entry: HistoryEntry; previous?: HistoryEntry } | null>(null);
 
   const status = useSyncExternalStore(subscribeAutosaveStatus, getAutosaveStatus);
   const savedAt = status.state === 'saved' ? status.savedAt : undefined;
@@ -185,6 +242,23 @@ export function HistoryPanel() {
   };
 
   const previous = versions[1];
+
+  // Saved files and changes with the same data are the same moment: link them
+  const links = useMemo(() => {
+    const filesByPrint = new Map<string, HistoryEntry[]>();
+    for (const f of files) {
+      if (f.fingerprint) filesByPrint.set(f.fingerprint, [...(filesByPrint.get(f.fingerprint) ?? []), f]);
+    }
+    const versionByPrint = new Map<string, HistoryEntry>();
+    for (const v of versions) {
+      // newest wins when several versions hold the same data
+      if (v.fingerprint && !versionByPrint.has(v.fingerprint)) versionByPrint.set(v.fingerprint, v);
+    }
+    return { filesByPrint, versionByPrint };
+  }, [files, versions]);
+
+  const filesFor = (v: HistoryEntry) => (v.fingerprint ? links.filesByPrint.get(v.fingerprint) ?? [] : []);
+  const versionFor = (f: HistoryEntry) => (f.fingerprint ? links.versionByPrint.get(f.fingerprint) : undefined);
 
   return (
     <>
@@ -270,6 +344,7 @@ export function HistoryPanel() {
                       const now = i === 0;
                       const changes = describeChanges(v.summary, versions[i + 1]?.summary).slice(0, 3);
                       const last = i === versions.length - 1;
+                      const matched = filesFor(v);
                       return (
                         <li
                           key={v.id}
@@ -294,16 +369,24 @@ export function HistoryPanel() {
                           <div
                             className={cn(
                               'flex items-center gap-3 rounded-xl border px-3.5 py-3',
-                              now ? 'border-brand/40 bg-brand/5' : 'border-border/60 bg-card/60'
+                              now ? 'border-brand/40 bg-brand/5' : 'border-border/60 bg-card/60',
+                              matched.length > 0 && 'border-brand-2/60 bg-brand-2/10 ring-1 ring-brand-2/40'
                             )}
+                            data-matched={matched.length > 0 || undefined}
                           >
-                            <div className="min-w-0 flex-1">
-                              <p className="font-medium leading-snug">{story.text}</p>
-                              <p className="text-sm text-muted-foreground" title={fullTime(v.timestamp)}>
+                            <button
+                              type="button"
+                              className="min-w-0 flex-1 text-left rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+                              onClick={() => setDetail({ entry: v, previous: versions[i + 1] })}
+                              title="See all changes"
+                              data-testid="history-version-open"
+                            >
+                              <span className="block font-medium leading-snug">{story.text}</span>
+                              <span className="block text-sm text-muted-foreground" title={fullTime(v.timestamp)}>
                                 {describeTime(v.timestamp)}
-                              </p>
-                              {(changes.length > 0 || v.exports.length > 0) && (
-                                <div className="flex flex-wrap gap-1.5 mt-2">
+                              </span>
+                              {(changes.length > 0 || v.exports.length > 0 || matched.length > 0) && (
+                                <span className="flex flex-wrap gap-1.5 mt-2">
                                   {changes.map((c) => (
                                     <span
                                       key={c.text}
@@ -326,9 +409,18 @@ export function HistoryPanel() {
                                       Copy saved
                                     </span>
                                   )}
-                                </div>
+                                  {matched.length > 0 && (
+                                    <span
+                                      className="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2 py-0.5 bg-brand-2 text-white"
+                                      title={matched.map(fileTitle).join('\n')}
+                                    >
+                                      <FileCheck2 className="w-3 h-3" />
+                                      {matched.length === 1 ? 'Matches a saved file' : `Matches ${matched.length} saved files`}
+                                    </span>
+                                  )}
+                                </span>
                               )}
-                            </div>
+                            </button>
                             {now ? (
                               <span className="shrink-0 text-xs font-semibold text-brand bg-brand/10 rounded-full px-2.5 py-1">
                                 Now
@@ -366,10 +458,15 @@ export function HistoryPanel() {
                   </p>
                 ) : (
                   <ul className="space-y-2.5" data-testid="history-files">
-                    {files.map((f, i) => (
+                    {files.map((f, i) => {
+                      const match = versionFor(f);
+                      return (
                       <li
                         key={f.id}
-                        className="stagger-item flex items-center gap-3 rounded-xl border border-border/60 bg-card/60 px-3.5 py-3"
+                        className={cn(
+                          'stagger-item flex items-center gap-3 rounded-xl border px-3.5 py-3',
+                          match ? 'border-brand-2/60 bg-brand-2/10 ring-1 ring-brand-2/40' : 'border-border/60 bg-card/60'
+                        )}
                         style={{ '--i': i } as React.CSSProperties}
                       >
                         <span className="grid place-items-center w-8 h-8 rounded-full bg-brand-2/15 text-brand-2 shrink-0">
@@ -379,9 +476,15 @@ export function HistoryPanel() {
                           <p className="font-medium truncate" title={f.name}>
                             {friendlyName(f.name)}
                           </p>
-                          <p className="text-sm text-muted-foreground" title={fullTime(f.timestamp)}>
-                            {f.valid ? describeTime(f.timestamp) : 'Can’t open this file'}
+                          <p className="text-sm text-muted-foreground truncate" title={`${f.name} · ${describeTime(f.timestamp)}`}>
+                            {f.valid ? fullTime(f.timestamp) : 'Can’t open this file'}
                           </p>
+                          {match && (
+                            <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-2">
+                              <FileCheck2 className="w-3 h-3" />
+                              Same as the change from {describeTime(match.timestamp)}
+                            </p>
+                          )}
                         </div>
                         <Button
                           variant="outline"
@@ -394,7 +497,8 @@ export function HistoryPanel() {
                           Open
                         </Button>
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 )}
               </TabsContent>
@@ -402,6 +506,36 @@ export function HistoryPanel() {
           )}
         </SheetContent>
       </Sheet>
+
+      <Dialog open={detail !== null} onOpenChange={(o) => !o && setDetail(null)}>
+        <DialogContent className="sm:max-w-xl" data-testid="history-detail">
+          {detail && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="font-serif text-xl font-medium">{storyOf(detail.entry).text}</DialogTitle>
+                <DialogDescription>{fullTime(detail.entry.timestamp)}</DialogDescription>
+              </DialogHeader>
+              <DiffView entry={detail.entry} previous={detail.previous} />
+              {!detail.previous && (
+                <p className="text-xs text-muted-foreground">This is the oldest copy we have, so there is nothing to compare it to.</p>
+              )}
+              {filesFor(detail.entry).length > 0 && (
+                <div className="rounded-lg bg-brand-2/10 px-3 py-2 text-sm">
+                  <p className="font-medium text-brand-2 inline-flex items-center gap-1.5">
+                    <FileCheck2 className="w-4 h-4" />
+                    Saved as a file
+                  </p>
+                  <ul className="mt-1 text-muted-foreground">
+                    {filesFor(detail.entry).map((f) => (
+                      <li key={f.id}>{fileTitle(f)}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={pending !== null} onOpenChange={(o) => !o && setPending(null)}>
         <AlertDialogContent>
