@@ -41,11 +41,12 @@ import {
   describeChanges,
   describeTime,
   historyAvailable,
-  ITEM_LABELS,
+  loadEntryData,
   listHistory,
   restoreEntry,
   type HistoryEntry,
 } from '@/lib/history';
+import { diffBackups, type DiffSection } from '@/lib/historyDiff';
 import { cn } from '@/lib/utils';
 
 // Folded away until asked for, so the list stays the first thing you see
@@ -117,6 +118,55 @@ function storyOf(entry: HistoryEntry) {
     default:
       return { icon: Pencil, text: 'You made changes', tone: 'text-brand bg-brand/15' };
   }
+}
+
+// Every change between a copy and the one before it, like a git diff
+function DiffView({ entry, previous }: { entry: HistoryEntry; previous?: HistoryEntry }) {
+  const [state, setState] = useState<{ sections: DiffSection[] } | { error: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setState(null);
+    if (!previous) return;
+    Promise.all([loadEntryData(previous), loadEntryData(entry)])
+      .then(([before, after]) => !cancelled && setState({ sections: diffBackups(before, after) }))
+      .catch((e) => !cancelled && setState({ error: e instanceof Error ? e.message : 'Could not compare' }));
+    return () => {
+      cancelled = true;
+    };
+  }, [entry, previous]);
+
+  if (!previous) return null;
+  if (!state) return <p className="text-sm text-muted-foreground">Comparing…</p>;
+  if ('error' in state) return <p className="text-sm text-destructive">{state.error}</p>;
+  if (state.sections.length === 0) {
+    return <p className="text-sm text-muted-foreground">Nothing you can see changed (only small settings).</p>;
+  }
+  return (
+    <div className="max-h-[50vh] overflow-y-auto space-y-3 rounded-lg border border-border/60 bg-card/60 p-2 font-mono text-xs" data-testid="history-diff">
+      {state.sections.map((section) => (
+        <section key={section.title}>
+          <h3 className="px-1 pb-1 font-sans text-xs font-semibold text-muted-foreground">{section.title}</h3>
+          {section.lines.map((line, i) => (
+            <div
+              key={i}
+              className={cn(
+                'flex gap-2 rounded px-1.5 py-0.5 whitespace-pre-wrap break-words',
+                line.sign === '+' && 'bg-status-done/15 text-foreground',
+                line.sign === '-' && 'bg-destructive/15 text-foreground'
+              )}
+              data-sign={line.sign}
+            >
+              <span aria-hidden="true" className={cn('shrink-0 font-bold', line.sign === '+' ? 'text-status-done' : 'text-destructive')}>
+                {line.sign}
+              </span>
+              <span className="min-w-0">{line.text}</span>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
 }
 
 type Pending = { entry: HistoryEntry; kind: 'undo' | 'version' | 'file' };
@@ -458,51 +508,14 @@ export function HistoryPanel() {
       </Sheet>
 
       <Dialog open={detail !== null} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="sm:max-w-md" data-testid="history-detail">
+        <DialogContent className="sm:max-w-xl" data-testid="history-detail">
           {detail && (
             <>
               <DialogHeader>
                 <DialogTitle className="font-serif text-xl font-medium">{storyOf(detail.entry).text}</DialogTitle>
                 <DialogDescription>{fullTime(detail.entry.timestamp)}</DialogDescription>
               </DialogHeader>
-              {detail.entry.summary ? (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-xs text-muted-foreground">
-                      <th className="py-1 font-medium">Item</th>
-                      <th className="py-1 font-medium text-right">Before</th>
-                      <th className="py-1 font-medium text-right">After</th>
-                      <th className="py-1 font-medium text-right">Change</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ITEM_LABELS.map(({ key, label }) => {
-                      const after = detail.entry.summary![key];
-                      const before = detail.previous?.summary?.[key];
-                      const delta = before === undefined ? undefined : after - before;
-                      return (
-                        <tr key={key} className="border-t border-border/50">
-                          <td className="py-1.5">{label}</td>
-                          <td className="py-1.5 text-right text-muted-foreground">{before ?? '–'}</td>
-                          <td className="py-1.5 text-right">{after}</td>
-                          <td
-                            className={cn(
-                              'py-1.5 text-right font-medium',
-                              delta && delta > 0 && 'text-status-done',
-                              delta && delta < 0 && 'text-destructive',
-                              !delta && 'text-muted-foreground'
-                            )}
-                          >
-                            {delta === undefined ? '–' : delta > 0 ? `+${delta}` : delta === 0 ? 'No change' : delta}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              ) : (
-                <p className="text-sm text-muted-foreground">This copy can’t be read.</p>
-              )}
+              <DiffView entry={detail.entry} previous={detail.previous} />
               {!detail.previous && (
                 <p className="text-xs text-muted-foreground">This is the oldest copy we have, so there is nothing to compare it to.</p>
               )}

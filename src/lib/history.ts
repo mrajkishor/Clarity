@@ -69,6 +69,14 @@ async function readHistoryFile(id: string): Promise<HistoryFileResult> {
   return res.json();
 }
 
+/** The data inside a listed file, for comparing two copies */
+export async function loadEntryData(entry: HistoryEntry): Promise<Record<string, unknown>> {
+  const file = await readHistoryFile(entry.id);
+  if (!file.ok || !file.content) throw new Error(file.error || 'Could not read the file');
+  const backup = JSON.parse(file.content) as BackupFile;
+  return (backup.data ?? {}) as unknown as Record<string, unknown>;
+}
+
 /**
  * Replaces the current data with a listed file (a version or an import).
  * Pending edits are saved first, so the state being replaced is in history.
