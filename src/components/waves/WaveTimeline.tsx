@@ -1,6 +1,7 @@
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Wave } from '@/types/productivity';
 import { useProductivityStore } from '@/store/productivityStore';
+import { normalizeColor } from '@/components/ui/ColorPicker';
 import { cn } from '@/lib/utils';
 
 /**
@@ -34,6 +35,9 @@ export type WavePhase = 'waiting' | 'running' | 'finished';
 export interface WaveTile {
   id: string;
   title: string;
+  /** Category the task belongs to, and its colour */
+  category: string;
+  color: string;
   done: boolean;
   completedAt?: string;
 }
@@ -66,23 +70,56 @@ export function useWaveTiles(wave: Wave): WaveTile[] {
   if (wave.dataMode === 'snapshot') {
     return wave.subCategorySnapshots
       .filter((s) => s.status !== 'cancelled')
-      .map((s) => ({ id: s.id, title: plainText(s.title), done: s.status === 'done', completedAt: s.completedAt }));
+      .map((s) => ({
+        id: s.id,
+        title: plainText(s.title),
+        category: plainText(s.categoryName) || 'No category',
+        color: normalizeColor(s.categoryColor),
+        done: s.status === 'done',
+        completedAt: s.completedAt,
+      }));
   }
   return wave.subCategoryRefs.flatMap((ref) => {
     const category = categories.find((c) => c.id === ref.categoryId);
     const sub = category?.subCategories.find((s) => s.id === ref.subCategoryId);
     if (!category || !sub || sub.status === 'cancelled') return [];
-    return [{ id: sub.id, title: plainText(sub.title), done: sub.status === 'done', completedAt: sub.completedAt }];
+    return [
+      {
+        id: sub.id,
+        title: plainText(sub.title),
+        category: plainText(category.name) || 'No category',
+        color: normalizeColor(category.color),
+        done: sub.status === 'done',
+        completedAt: sub.completedAt,
+      },
+    ];
   });
 }
 
-// Chart box, in SVG units; the SVG scales to the card's width
-const W = 300;
-const H = 96;
-const PAD = { left: 22, right: 10, top: 12, bottom: 8 };
+// The chart is drawn in real pixels at the width it is given, so text keeps its size
+const PAD = { left: 24, right: 12, top: 14, bottom: 8 };
+const WIDE = 520; // from this width on the chart is taller and shows dates along the bottom
+
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(300);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setWidth(Math.max(200, Math.round(el.getBoundingClientRect().width)));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
 
 export function WaveTimeline({ wave, className }: { wave: Wave; className?: string }) {
   const gradient = useId();
+  const [chartRef, W] = useWidth();
+  const wide = W >= WIDE;
+  const H = wide ? 170 : 96;
   const t = getTimeline(wave);
   const tiles = useWaveTiles(wave);
   const total = tiles.length;
@@ -93,6 +130,15 @@ export function WaveTimeline({ wave, className }: { wave: Wave; className?: stri
   const doneDays = tiles
     .filter((x) => x.done)
     .map((x) => (x.completedAt ? clamp(daysBetween(t.start, startOfDay(new Date(x.completedAt))), 0, t.totalDays - 1) : 0));
+  const doneOnDay = Array.from({ length: t.totalDays }, (_, d) => doneDays.filter((x) => x === d).length);
+  const mostInADay = Math.max(1, ...doneOnDay);
+  const categories = [...tiles.reduce((map, tile) => {
+    const c = map.get(tile.category) ?? { name: tile.category, color: tile.color, done: 0, total: 0 };
+    c.total += 1;
+    if (tile.done) c.done += 1;
+    return map.set(tile.category, c);
+  }, new Map<string, { name: string; color: string; done: number; total: number }>()).values()];
+  const percent = total ? Math.round((done / total) * 100) : 0;
   const remainingOn = (day: number) => total - doneDays.filter((d) => d <= day).length;
 
   const lastDay = t.totalDays - 1;
@@ -142,8 +188,10 @@ export function WaveTimeline({ wave, className }: { wave: Wave; className?: stri
       role="img"
       aria-label={`${shortDate(t.start)} to ${shortDate(t.end)}. ${t.label}${status ? `, ${status}` : ''}${pace ? `, ${pace}` : ''}`}
     >
+      <div className="md:grid md:grid-cols-[minmax(0,1fr)_14.5rem] md:gap-6 md:items-start">
+      <div className="min-w-0" ref={chartRef}>
       {total > 0 && (
-        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto" aria-hidden="true" data-testid="wave-burndown">
+        <svg width={W} height={H + (wide ? 16 : 0)} className="block max-w-full" aria-hidden="true" data-testid="wave-burndown">
           <defs>
             <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="hsl(var(--brand))" stopOpacity="0.28" />
@@ -155,11 +203,27 @@ export function WaveTimeline({ wave, className }: { wave: Wave; className?: stri
           {[total, 0].map((n) => (
             <g key={n}>
               <line x1={PAD.left} x2={W - PAD.right} y1={y(n)} y2={y(n)} stroke="hsl(var(--border))" strokeWidth="1" strokeDasharray={n ? '2 3' : undefined} />
-              <text x={PAD.left - 5} y={y(n) + 3} textAnchor="end" fontSize="9" fill="hsl(var(--muted-foreground))">
+              <text x={PAD.left - 5} y={y(n) + 3} textAnchor="end" fontSize="11" fill="hsl(var(--muted-foreground))">
                 {n}
               </text>
             </g>
           ))}
+
+          {/* Tasks finished each day */}
+          {doneOnDay.map((n, d) =>
+            n > 0 ? (
+              <rect
+                key={d}
+                x={x(d) - Math.min(7, (W - PAD.left - PAD.right) / (lastDay + 1) / 2.6)}
+                width={Math.min(14, (W - PAD.left - PAD.right) / (lastDay + 1) / 1.3)}
+                y={y(0) - (n / mostInADay) * 22}
+                height={(n / mostInADay) * 22}
+                rx="1.5"
+                fill="hsl(var(--status-done))"
+                opacity="0.55"
+              />
+            ) : null
+          )}
 
           {/* Ideal pace */}
           <line
@@ -173,6 +237,17 @@ export function WaveTimeline({ wave, className }: { wave: Wave; className?: stri
             <path d={line} fill="none" stroke="hsl(var(--brand))" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
           )}
 
+          {/* Dates along the bottom, on wider screens */}
+          <g display={wide ? undefined : 'none'}>
+            {[0, Math.round(lastDay / 2), lastDay]
+              .filter((d, i, all) => all.indexOf(d) === i)
+              .map((d) => (
+                <text key={d} x={x(d)} y={H + 12} textAnchor={d === 0 ? 'start' : d === lastDay ? 'end' : 'middle'} fontSize="11" fill="hsl(var(--muted-foreground))">
+                  {shortDate(new Date(t.start.getFullYear(), t.start.getMonth(), t.start.getDate() + d))}
+                </text>
+              ))}
+          </g>
+
           {/* Today */}
           {t.phase === 'running' && (
             <g data-testid="wave-today">
@@ -185,7 +260,7 @@ export function WaveTimeline({ wave, className }: { wave: Wave; className?: stri
 
       {/* Dates under the chart, and where you are */}
       <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-2 gap-y-1 mt-1 text-xs sm:text-sm text-muted-foreground">
-        <span className="shrink-0">{shortDate(t.start)}</span>
+        <span className="shrink-0 md:hidden">{shortDate(t.start)}</span>
         <span
           className={cn(
             'order-last basis-full px-2 sm:order-none sm:basis-auto sm:px-0 sm:flex-1 min-w-0 text-center font-medium sm:truncate',
@@ -211,8 +286,59 @@ export function WaveTimeline({ wave, className }: { wave: Wave; className?: stri
             </span>
           )}
         </span>
-        <span className="shrink-0">{shortDate(t.end)}</span>
+        <span className="shrink-0 md:hidden">{shortDate(t.end)}</span>
       </div>
+      </div>
+
+      {/* Numbers and a breakdown, on wider screens */}
+      {total > 0 && (
+        <aside className="hidden md:flex flex-col gap-3" data-testid="wave-stats">
+          <div className="grid grid-cols-3 gap-2">
+            <Stat label="Done" value={`${done}/${total}`} tone="good" />
+            <Stat label="Left" value={String(left)} />
+            <Stat
+              label={t.phase === 'waiting' ? 'Starts in' : 'Days left'}
+              value={t.phase === 'waiting' ? `${-t.dayIndex}d` : t.phase === 'finished' ? '0' : String(t.totalDays - t.dayIndex - 1)}
+            />
+          </div>
+
+          <div>
+            <div className="flex items-baseline justify-between text-xs text-muted-foreground mb-1">
+              <span>Progress</span>
+              <span className="font-semibold text-foreground tabular-nums">{percent}%</span>
+            </div>
+            <div className="h-2 rounded-full bg-secondary overflow-hidden">
+              <div className="h-full rounded-full bg-brand-gradient transition-[width] duration-700" style={{ width: `${percent}%` }} />
+            </div>
+          </div>
+
+          <div className="space-y-1.5" aria-label="Tasks by category">
+            {categories.map((c) => (
+              <div key={c.name} className="text-xs">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-medium">{c.name}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">
+                    {c.done}/{c.total}
+                  </span>
+                </div>
+                <div className="mt-0.5 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: `${c.color}33` }}>
+                  <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${(c.done / c.total) * 100}%`, backgroundColor: c.color }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </aside>
+      )}
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: 'good' }) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-card/60 px-2 py-1.5 text-center">
+      <div className={cn('text-lg font-semibold leading-tight tabular-nums', tone === 'good' && 'text-status-done')}>{value}</div>
+      <div className="text-[11px] text-muted-foreground">{label}</div>
     </div>
   );
 }
